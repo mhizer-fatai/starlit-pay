@@ -36,7 +36,9 @@ jobs:
           version: v28.1.0
 
       - name: Build contracts (pinned image)
-        run: scripts/build-contracts.sh --out "$RUNNER_TEMP/contracts"
+        # The meta names where this build comes from: Starlit's repository, and a tag
+        # naming the SPP commit (deploy.sh refuses a build that names none).
+        run: scripts/build-contracts.sh --out "$RUNNER_TEMP/contracts" --tag "spp-contracts-${SPP_COMMIT::7}" --repo "$GITHUB_REPOSITORY"
 
       - name: Rebuild and compare every hash
         run: scripts/build-contracts.sh --rebuild "$RUNNER_TEMP/contracts"
