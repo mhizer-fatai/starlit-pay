@@ -1,0 +1,53 @@
+name: Build SPP contracts
+
+# Builds Nethermind's Stellar Private Payments contracts at the same commit as
+# the browser SDK (spp-sdk.yml), with their own scripts/build-contracts.sh: a
+# pinned build image, SEP-58 build meta, contracts.json and SHA256SUMS. The
+# output is a release directory that deployments/scripts/deploy.sh accepts with
+# --release-dir (Starlit's build isn't attested by Nethermind, so testnet
+# deploys pass --allow-unverified). Builds on Linux: Windows lacks the MSVC
+# linker the contracts' build scripts need.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SPP_COMMIT: 95f1e4590b3ef0bec5d836d2f51d2b47b42e290e
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: NethermindEth/stellar-private-payments
+          ref: ${{ env.SPP_COMMIT }}
+          persist-credentials: false
+
+      - name: Install Stellar CLI
+        uses: stellar/stellar-cli@c0f4d0da891bbf214c08b8c5035ae6db80e9a3bd # v28.1.0
+        with:
+          version: v28.1.0
+
+      - name: Build contracts (pinned image)
+        run: scripts/build-contracts.sh --out "$RUNNER_TEMP/contracts"
+
+      - name: Rebuild and compare every hash
+        run: scripts/build-contracts.sh --rebuild "$RUNNER_TEMP/contracts"
+
+      # Nothing extra goes into the directory: deploy.sh and --rebuild refuse unknown files.
+      - name: Record what was built
+        run: |
+          echo "spp_commit=$SPP_COMMIT"
+          jq . "$RUNNER_TEMP/contracts/contracts.json"
+          ls -la "$RUNNER_TEMP/contracts"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spp-contracts
+          path: ${{ runner.temp }}/contracts
+          retention-days: 30
