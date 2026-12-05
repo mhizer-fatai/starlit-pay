@@ -9,6 +9,8 @@ name: Build SPP contracts
 # linker the contracts' build scripts need.
 
 on:
+  push:
+    branches: [spp-contracts-build]
   workflow_dispatch:
 
 permissions:
