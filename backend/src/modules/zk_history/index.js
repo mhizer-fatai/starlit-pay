@@ -9,15 +9,15 @@ import { createZkHistoryRpc } from "./rpc.js";
 
 // History of the private pools (real ZK) for the SPP SDK: the contracts its
 // indexer reads (enabled pools, allowlist, key registry), from the first
-// pool's deployment ledger. Testnet values; ZK_HISTORY_CONTRACTS overrides.
+// deployment (post-quantum pools, SPP circuits-v0.8, 5 Dec 2026). Testnet values; ZK_HISTORY_CONTRACTS overrides.
 const DEFAULT_CONTRACTS = [
-  "CBPXO3XY6DVA4K6MU3K2JFYUOLUBFOMP2ACFFNVUP5LQZUZXFSTABPUX", // XLM pool
-  "CBRXBWOEVQRNP7ZLGUTKG5UQBEFSOLLVHV4UEEVBKRPECB763YGHANLY", // USDC pool
-  "CAMJX22KMXJXXR6IAONMJKIFJWE2LZOKI5I4VXXNZVHDK4HLPW7UFBTF", // allowlist
-  "CCTWXJO4ZNS6KZHGRUVCNV5HQJAHQMXRXMF7UT5TJ7CXCT7YSYCJN3MU", // key registry
+  "CCTL7DLL2FUQOYHJNWLKBAOFD6WI5J3XBCXJNW4443JZVU65VULF4S3G", // XLM pool
+  "CBSEEL3TH2JOVTGE27BAIELRLOPYW7EAVRICESCOSF4BXDI7RJYSINQY", // USDC pool
+  "CDDHSDDUDMAQC3Y2EV4GR4BZ2R4K6UBRHJCWUWFCSOCERVLYCIDNIWCF", // allowlist
+  "CBSC6EH7OL4U264GXSTKKM5LZ5KCK7GEGA66RUD7RHMNYM243JHX66ZK", // key registry
 ];
 const contracts = (process.env.ZK_HISTORY_CONTRACTS ?? DEFAULT_CONTRACTS.join(",")).split(",").map((id) => id.trim()).filter(Boolean);
-const START_LEDGER = Number(process.env.ZK_HISTORY_START_LEDGER || 5561537);
+const START_LEDGER = Number(process.env.ZK_HISTORY_START_LEDGER || 6093760);
 // Hand off to Stellar RPC 5 days behind the tip (5-second ledgers), like the SPP bootnode.
 const CUTOFF_LEDGERS = Number(process.env.ZK_HISTORY_CUTOFF_LEDGERS || (5 * 24 * 60 * 60) / 5);
 const POLL_INTERVAL_MS = 15_000;

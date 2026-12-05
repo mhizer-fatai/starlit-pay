@@ -41,9 +41,11 @@ import { readCachedBalance } from "@/lib/balanceCache";
 
 const formatAmount = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 7 });
 
-// Real zero-knowledge payments replaced the earlier test pool on this date; its balances were retired.
-const UPGRADE_DATE = "2026-11-07";
-const UPGRADE_NOTICE_KEY = "starlit_upgrade_notice_seen";
+// New private pools (post-quantum payment notes) replaced the earlier test pools
+// on this date; their test balances were retired. A new key, so people who
+// dismissed the earlier notice see this one.
+const UPGRADE_DATE = "2026-12-05";
+const UPGRADE_NOTICE_KEY = "starlit_upgrade_notice_pq_seen";
 const upgradeNoticeSeen = () => {
   try {
     return localStorage.getItem(UPGRADE_NOTICE_KEY) === "seen";
@@ -364,8 +366,8 @@ function DashboardPage() {
               </div>
               {showUpgradeNotice && (
                 <div className="wallet-caption" role="note">
-                  Starlit Pay now uses real zero-knowledge private payments. Balances from the earlier test version were retired: use the
-                  Faucet to get new test funds.{" "}
+                  Starlit Pay now protects every private payment with post-quantum encryption. Test balances from before the upgrade were
+                  retired: use the Faucet to get new test funds.{" "}
                   <Button type="button" variant="secondary" size="sm" onClick={dismissUpgradeNotice}>
                     Got it
                   </Button>
