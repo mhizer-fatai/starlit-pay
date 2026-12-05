@@ -1,15 +1,18 @@
 diff --git a/sdk/web/src/workers/prover.rs b/sdk/web/src/workers/prover.rs
-index 6b8a5fb..074d5f7 100644
+index 586be18..a28b629 100644
 --- a/sdk/web/src/workers/prover.rs
 +++ b/sdk/web/src/workers/prover.rs
-@@ -493,7 +493,9 @@ pub(crate) async fn router(req: ProverWorkerRequest) -> Result<ProverWorkerRespo
-     Ok(resp)
+@@ -575,8 +575,11 @@ pub async fn circuits_to_prepare(
+     Ok(missing)
  }
  
 -const PROVE_TIMEOUT_MS: u32 = 30_000;
+-const PREPARE_TIMEOUT_MS: u32 = 60_000;
 +// Starlit: the first proof on a device also downloads and prepares the
-+// circuit (~18 MB), and phones prove slower than desktops; 30 s failed both.
++// circuit (~19 MB), and phones on mobile data prove and download slower than
++// desktops; 30 s and 60 s failed both.
 +const PROVE_TIMEOUT_MS: u32 = 300_000;
- 
- /// Prover worker bridge — main-thread ↔ worker I/O for Groth16 proving.
- #[wasm_bindgen]
++const PREPARE_TIMEOUT_MS: u32 = 300_000;
+ /// `ConfigureThreads` is the first request a threaded worker answers, so this
+ /// also covers downloading and compiling its wasm, and starting its pool (up
+ /// to 10 s).

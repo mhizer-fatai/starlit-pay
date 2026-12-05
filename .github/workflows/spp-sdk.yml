@@ -13,8 +13,10 @@ permissions:
   contents: read
 
 env:
-  SPP_COMMIT: b37c5b8ae1c8d33a8ab0cc427756a734bfec19c0
-  CIRCUITS_TAG: circuits-v0.7
+  # cli-v0.5.0 / circuits-v0.8: post-quantum note encryption (X-Wing), event
+  # hash chains, trusted-ceremony testnet keys.
+  SPP_COMMIT: 95f1e4590b3ef0bec5d836d2f51d2b47b42e290e
+  CIRCUITS_TAG: circuits-v0.8
 
 jobs:
   build:
@@ -80,6 +82,10 @@ jobs:
 
       - name: Build sdk/web
         working-directory: spp
+        # The threaded prover runs only on cross-origin isolated pages (COOP/COEP
+        # headers), which starlitpay.xyz does not send yet: build the serial one.
+        env:
+          SPP_WEB_THREADS: "0"
         run: |
           npm ci --prefix sdk/web
           npm run build --prefix sdk/web
