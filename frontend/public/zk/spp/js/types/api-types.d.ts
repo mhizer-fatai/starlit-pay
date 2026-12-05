@@ -6,10 +6,15 @@
  */
 import type {
   Account as WasmAccount,
+  AllowlistOperator,
+  BlocklistOperator,
   ContractConfig,
   ContractsStateData,
   DisclosureVerificationReport,
+  GvkAuthority,
+  NoteKeyOwnerLookup,
   OperationalFeedItem,
+  PoolAdmin,
   ProverBridge,
   RecipientLookup,
 } from './crates/stellar_private_payments_web.js';
@@ -43,6 +48,7 @@ export interface PoolConfigInput {
  */
 export interface ContractConfigInput {
   network: string;
+  /** Required for privacy-key operations. */
   networkPassphrase?: string;
   rpcUrl?: string;
   kdf_domain: string;
@@ -130,8 +136,32 @@ export interface ClientNewOptions {
   createNew?: boolean;
   storageWorkerUrl?: string;
   prover?: ProverBridge;
+  /** Absolute URL of a prover worker. Used as given: no thread selection. */
   proverWorkerUrl?: string;
+  proverThreads?: ProverThreads;
   bootnodeUrl?: string;
+}
+
+/**
+ * How many threads proofs may use. Omitted or `true`: one per logical core when
+ * the SDK build has a threaded prover worker and the page is cross-origin
+ * isolated, and one otherwise. `false` or `1`: the serial prover worker. A
+ * larger number caps the pool once it is clamped to the logical cores. For
+ * `verifySelectiveDisclosure()`, omitted means the serial worker.
+ */
+export type ProverThreads = boolean | number;
+
+/** How a client's proofs run, see {@link Client.proverInfo}. */
+export interface ProverInfo {
+  /**
+   * `serial`: the serial prover worker. `threaded`: the threaded worker, on
+   * `threads` threads. `custom`: a `prover` or `proverWorkerUrl` the caller
+   * supplied, whose thread count is not known (`threads` is null). A threaded
+   * client whose worker timed out runs on the serial worker from then on, and
+   * reports `serial`.
+   */
+  mode: 'serial' | 'threaded' | 'custom';
+  threads: number | null;
 }
 
 /** Options for {@link Client.account}. */
@@ -150,12 +180,45 @@ export interface PoolOptions {
   poolContract: string;
 }
 
+/**
+ * The error a pool call rejects with when the SDK refuses a deposit or a spend
+ * before proving. Amounts are `bigint` base units.
+ */
+export interface PoolRefusal extends Error {
+  code:
+    | 'DEPOSITS_PAUSED'
+    | 'DEPOSIT_BELOW_MINIMUM'
+    | 'DEPOSIT_ABOVE_MAXIMUM'
+    | 'NO_COMBINATION'
+    | 'NO_SPENDABLE_NOTES'
+    | 'NOT_BALANCED'
+    | 'WITHDRAWAL_TO_CONTRACT'
+    | 'TRUSTLINE_MISSING'
+    | 'INSUFFICIENT_BALANCE'
+    | 'RECIPIENT_TRUSTLINE_MISSING';
+  /** With `INSUFFICIENT_BALANCE`: what the deposit sends, pool fee included. */
+  needed?: bigint;
+  /** With `INSUFFICIENT_BALANCE`: what the paying account holds of the pool's token. */
+  available?: bigint;
+  /** With `DEPOSIT_BELOW_MINIMUM`: the least a deposit leaves in notes after the pool fee. */
+  minimum?: bigint;
+  /** With `DEPOSIT_ABOVE_MAXIMUM`: the most a deposit sends, pool fee included. */
+  maximum?: bigint;
+  /** With `DEPOSIT_ABOVE_MAXIMUM`: the most a deposit leaves in notes, `maximum` less the pool fee. */
+  largestDeposit?: bigint;
+  /** With `NO_COMBINATION`: the most one spend can send after pool fees. */
+  maxSpend?: bigint;
+  /** With `NOT_BALANCED`: in less out; negative when more goes out than comes in. */
+  gap?: bigint;
+}
+
 /** Options for {@link verifySelectiveDisclosure}. */
 export interface VerifyDisclosureOptions {
   contractConfig: ContractConfig | ContractConfigInput;
   circuitsBaseUrl: string;
   circuitLock: CircuitLockInput;
   proverWorkerUrl?: string;
+  proverThreads?: ProverThreads;
 }
 
 /** Options for {@link bootnodeRequired}. */
@@ -168,15 +231,27 @@ export type Account = WasmAccount;
 
 /** Deployment runtime returned by {@link Client.new}. */
 export interface Client {
+  /** The mode proofs run in, and with how many threads. */
+  proverInfo(): ProverInfo;
   backgroundSync(): Promise<void>;
   stopBackgroundSync(): void;
   sync(): Promise<void>;
+  prepareProvers(): Promise<void>;
   operationalFeed(limit: number): Promise<OperationalFeedItem[]>;
   contractConfig(): ContractConfig;
   account(options: AccountOptions, signer: WalletSigner): Promise<Account>;
   recipientLookup(address: string): Promise<RecipientLookup>;
-  aspState(): Promise<ContractsStateData>;
+  allowlistIds(): string[];
+  blocklistIds(): string[];
+  poolIds(): string[];
+  allowlistOperator(contractId: string): AllowlistOperator;
+  blocklistOperator(contractId: string): BlocklistOperator;
+  poolAdmin(contractId: string): PoolAdmin;
+  gvkAuthority(globalViewPrivateKeyHex: string): GvkAuthority;
+  /** Addresses that registered each note key (`0x` big-endian hex, as GVK `note.pk`) in the configured registry; complete once `registryFullySynced`. */
+  noteKeyOwnerLookup(noteKeys: string[]): Promise<NoteKeyOwnerLookup>;
   allContractsData(): Promise<ContractsStateData>;
+  poolContractsData(poolContractId: string): Promise<ContractsStateData>;
   verifySelectiveDisclosure(
     receiptJson: string,
     expectedVkHash: string,
@@ -195,11 +270,6 @@ export declare function bootnodeRequired(
   options: BootnodeRequiredOptions,
 ): Promise<boolean>;
 
-export declare function deriveAspUserLeaf(
-  notePublicKey: string,
-  membershipBlinding: string,
-): string;
-
 export declare function verifySelectiveDisclosure(
   rpcUrl: string,
   receiptJson: string,
@@ -214,6 +284,9 @@ export declare function dump_recent_logs(): Promise<string>;
 
 /** DOM event name emitted during in-flight pool transactions. */
 export declare const TX_PROGRESS_EVENT: 'stellar-private-payments:tx-progress';
+
+/** DOM event fired on `globalThis` when Rust panics, just before the WASM instance traps. */
+export declare const PANIC_EVENT: 'stellar-private-payments:panic';
 
 /** Payload on {@link TX_PROGRESS_EVENT} `CustomEvent.detail`. */
 export interface TxProgressDetail {

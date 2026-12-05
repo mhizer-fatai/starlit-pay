@@ -17,8 +17,8 @@ Licenses:
 - GPL-3.0: see `../licenses/GPL-3.0.txt` (LGPL-3.0 requires a copy of GPL-3.0 as well)
 
 Build provenance:
-- The repository commit: b37c5b8ae1c8d33a8ab0cc427756a734bfec19c0
-- Build date (UTC): 2026-11-06T00:02:21Z
+- The repository commit: 95f1e4590b3ef0bec5d836d2f51d2b47b42e290e
+- Build date (UTC): 2026-12-05T07:05:48Z
 - circomlib revision: 35e54ea21da3e8762557234298dbb553c175ea8d
 
 Corresponding Source / rebuild:

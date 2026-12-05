@@ -5,6 +5,7 @@ import {
   Client,
   Storage,
   TX_PROGRESS_EVENT,
+  PANIC_EVENT,
   type ContractConfig,
   type PoolExecuteResult,
   type PrivatePool,
@@ -17,6 +18,7 @@ declare const signer: import('../signer.js').WalletSigner;
 
 async function typedConsumer(config: ContractConfig) {
   void TX_PROGRESS_EVENT;
+  void PANIC_EVENT;
 
   const storage = await Storage.open({ keyProvider, createNew: true });
   const client = await Client.new({
@@ -43,6 +45,13 @@ async function typedConsumer(config: ContractConfig) {
 
   const estimate = await pool.estimate(500_000n);
   void estimate.txCount;
+  void (estimate.fees satisfies bigint);
+  const info = await pool.poolInfo();
+  void (info.fee satisfies bigint);
+  void (info.minimumDepositAmount satisfies bigint);
+  void (info.maximumDepositAmount satisfies bigint);
+  void ((await pool.notes())[0]?.amount satisfies bigint | undefined);
+  void ((await account.portfolio())[0]?.amount satisfies bigint | undefined);
 }
 
 void typedConsumer;

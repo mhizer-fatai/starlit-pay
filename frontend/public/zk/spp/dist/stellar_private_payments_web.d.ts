@@ -55,6 +55,77 @@ export class Account {
     readonly userAddress: string;
 }
 
+/**
+ * A contract's admin and the admin proposed to replace it.
+ */
+export class AdminState {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    readonly admin: string;
+    /**
+     * Set between `update_admin` and `accept_admin` or
+     * `cancel_admin_transfer`.
+     */
+    readonly pendingAdmin: string | undefined;
+}
+
+/**
+ * Session for the admin of one membership tree.
+ *
+ * Open with `client.allowlistOperator(contractId)`, or without a client with
+ * `AllowlistOperator.open(rpcUrl, contractConfig, contractId)`.
+ */
+export class AllowlistOperator {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Complete the pending admin transfer, sourced by the pending
+     * admin.
+     */
+    acceptAdmin(): Promise<UnsignedOperatorCall>;
+    /**
+     * Admin and pending admin of the contract.
+     */
+    admin(): Promise<AdminState>;
+    /**
+     * Withdraw the pending admin transfer, sourced by the current
+     * admin.
+     */
+    cancelAdminTransfer(): Promise<UnsignedOperatorCall>;
+    /**
+     * Derive the membership leaf of a user from their note public key and
+     * membership blinding, both `0x` hex.
+     */
+    static deriveUserLeaf(note_public_key: string, membership_blinding: string): string;
+    /**
+     * Append `leaf` (`0x` hex), sourced by the tree's admin.
+     */
+    insertLeaf(leaf: string): Promise<UnsignedOperatorCall>;
+    /**
+     * Open a session over `rpcUrl` for `contractId`, listed in the
+     * deployment config or not, without a `Client` or local storage.
+     */
+    static open(rpc_url: string, contract_config: any, contract_id: string): AllowlistOperator;
+    /**
+     * Propose `newAdmin` (G… or C…), sourced by the current admin.
+     * The new admin takes over once it signs `acceptAdmin`. Builders
+     * refuse calls for a contract admin, which has to authorize its
+     * own.
+     */
+    proposeAdmin(new_admin: string): Promise<UnsignedOperatorCall>;
+    /**
+     * On-chain state of the tree.
+     */
+    state(): Promise<AspMembership>;
+    readonly contractId: string;
+    /**
+     * Whether the deployment config lists the contract.
+     */
+    readonly listed: boolean;
+}
+
 export class AspMembership {
     private constructor();
     free(): void;
@@ -105,6 +176,62 @@ export class BabyJubJubPoint {
 }
 
 /**
+ * Session for the admin of one non-membership tree.
+ *
+ * Open with `client.blocklistOperator(contractId)`, or without a client with
+ * `BlocklistOperator.open(rpcUrl, contractConfig, contractId)`.
+ */
+export class BlocklistOperator {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Complete the pending admin transfer, sourced by the pending
+     * admin.
+     */
+    acceptAdmin(): Promise<UnsignedOperatorCall>;
+    /**
+     * Admin and pending admin of the contract.
+     */
+    admin(): Promise<AdminState>;
+    /**
+     * Withdraw the pending admin transfer, sourced by the current
+     * admin.
+     */
+    cancelAdminTransfer(): Promise<UnsignedOperatorCall>;
+    /**
+     * Unblock a note public key (`0x` hex), sourced by the tree's admin.
+     */
+    deleteKey(note_key: string): Promise<UnsignedOperatorCall>;
+    /**
+     * Block note public keys (`0x` hex), sourced by the tree's admin.
+     * Repeats are dropped.
+     */
+    insertKeys(note_keys: string[]): Promise<UnsignedOperatorCall>;
+    /**
+     * Open a session over `rpcUrl` for `contractId`, listed in the
+     * deployment config or not, without a `Client` or local storage.
+     */
+    static open(rpc_url: string, contract_config: any, contract_id: string): BlocklistOperator;
+    /**
+     * Propose `newAdmin` (G… or C…), sourced by the current admin.
+     * The new admin takes over once it signs `acceptAdmin`. Builders
+     * refuse calls for a contract admin, which has to authorize its
+     * own.
+     */
+    proposeAdmin(new_admin: string): Promise<UnsignedOperatorCall>;
+    /**
+     * On-chain state of the tree.
+     */
+    state(): Promise<AspNonMembership>;
+    readonly contractId: string;
+    /**
+     * Whether the deployment config lists the contract.
+     */
+    readonly listed: boolean;
+}
+
+/**
  * Deployment-scoped browser SDK runtime: native [`NativeClient`] plus worker
  * handles.
  */
@@ -127,9 +254,14 @@ export class Client {
      */
     allContractsData(): Promise<ContractsStateData>;
     /**
-     * On-chain ASP membership and non-membership state.
+     * Membership trees of the deployment, `asp_membership` first.
      */
-    aspState(): Promise<ContractsStateData>;
+    allowlistIds(): string[];
+    /**
+     * Open a session for the admin of `contractId`, listed in `allowlistIds()`
+     * or not.
+     */
+    allowlistOperator(contract_id: string): AllowlistOperator;
     /**
      * Start background contract-event sync into local storage.
      *
@@ -139,20 +271,60 @@ export class Client {
      */
     backgroundSync(): Promise<void>;
     /**
+     * Non-membership trees of the deployment.
+     */
+    blocklistIds(): string[];
+    /**
+     * Open a session for the admin of `contractId`, listed in `blocklistIds()`
+     * or not.
+     */
+    blocklistOperator(contract_id: string): BlocklistOperator;
+    /**
      * Deployment config used by this client (contract addresses, pools,
      * network).
      */
     contractConfig(): ContractConfig;
+    /**
+     * Open a session for a Global View Key private key, a `0x`-prefixed
+     * field hex string. The SDK wipes its copies of the key once the session
+     * and its audit cursors are freed; the JS string, stack copies, and the
+     * wasm-bindgen glue's copy of non-ASCII input are not.
+     */
+    gvkAuthority(global_view_private_key_hex: string): GvkAuthority;
     /**
      * Build the client from an already spawned, configured and pinged
      * prover, and a storage handle.
      */
     static new(rpc_url: string, storage: StorageHandle, prover: ProverHandle, contract_config: any, bootnode_url?: string | null): Promise<Client>;
     /**
+     * Reverse lookup in the configured public key registry: every address
+     * that registered each of `note_keys` (`0x` big-endian field hex, as in
+     * a GVK-audited note's `pk`).
+     *
+     * Several addresses may register the same key, each proving control of
+     * it at registration time, so a key may have several owners or none.
+     * Owners are complete only once `registryFullySynced` is set.
+     */
+    noteKeyOwnerLookup(note_keys: string[]): Promise<NoteKeyOwnerLookup>;
+    /**
      * Recent deployment activity (pool events, registry registrations, ASP
      * updates).
      */
     operationalFeed(limit: number): Promise<OperationalFeedItem[]>;
+    /**
+     * Open a session for the admin of `contractId`, listed in `poolIds()` or
+     * not.
+     */
+    poolAdmin(contract_id: string): PoolAdmin;
+    /**
+     * On-chain state of one enabled pool and of the trees it uses. A pool
+     * that fails to read fails only its own call.
+     */
+    poolContractsData(pool_contract_id: string): Promise<ContractsStateData>;
+    /**
+     * Pools of the deployment, enabled or not, in config order.
+     */
+    poolIds(): string[];
     /**
      * Look up a recipient's registered note and encryption public keys.
      */
@@ -291,8 +463,8 @@ export class GlobalViewKeyCiphertext {
 /**
  * Cursor over decrypted pool transacts for admin audit.
  *
- * Holds the admin view private key for its lifetime; drop the cursor when
- * finished rather than retaining it longer than needed.
+ * Holds the authority key until `nextTx()` returns `null` or `free()` runs,
+ * and both wipe it.
  */
 export class GvkAudit {
     private constructor();
@@ -302,6 +474,59 @@ export class GvkAudit {
      * Fetch and audit the next transaction, or `null` when exhausted.
      */
     nextTx(): Promise<any>;
+}
+
+/**
+ * Session for the holder of a Global View Key private key.
+ *
+ * Holds the key for its lifetime; free it when finished.
+ * Open with `client.gvkAuthority(globalViewPrivateKeyHex)`.
+ */
+export class GvkAuthority {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Sync local storage, then open an audit cursor over a pool's private
+     * transacts. Requires a pool-gvk pool configured with this key.
+     */
+    audit(pool_contract_id: string): Promise<GvkAudit>;
+}
+
+/**
+ * A Stellar address that registered a note public key.
+ */
+export class NoteKeyOwner {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    readonly address: string;
+    /**
+     * Note public key as a `0x` big-endian field hex string (same encoding as
+     * a GVK-audited note's `pk`).
+     */
+    readonly noteKey: string;
+}
+
+/**
+ * Addresses that registered the requested note public keys in the
+ * configured public key registry.
+ */
+export class NoteKeyOwnerLookup {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * One entry per (note key, address) pair; a key with several entries has
+     * been registered by several addresses.
+     */
+    readonly owners: NoteKeyOwner[];
+    /**
+     * Whether the registry is indexed up to the network tip and all of its
+     * indexed events are processed into owners; until then a key can still
+     * gain owners.
+     */
+    readonly registryFullySynced: boolean;
 }
 
 export class OperationalFeedItem {
@@ -315,6 +540,93 @@ export class OperationalFeedItem {
     readonly poolContractId: string | undefined;
     readonly title: string;
     readonly txType: string | undefined;
+}
+
+/**
+ * What an admin call envelope does, as its signers read it.
+ */
+export class OperatorCall {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Arguments as text: addresses as strkeys, 256-bit integers as `0x` hex.
+     */
+    readonly args: string[];
+    readonly contractId: string;
+    /**
+     * Most the source pays, in stroops.
+     */
+    readonly fee: number;
+    readonly method: string;
+    readonly sequence: string;
+    readonly source: string;
+    /**
+     * Unix seconds after which the network refuses the envelope.
+     */
+    readonly validUntil: number;
+}
+
+/**
+ * Session for the admin of one pool.
+ *
+ * Open with `client.poolAdmin(contractId)`, or without a client with
+ * `PoolAdmin.open(rpcUrl, contractConfig, contractId)`.
+ */
+export class PoolAdmin {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Complete the pending admin transfer, sourced by the pending
+     * admin.
+     */
+    acceptAdmin(): Promise<UnsignedOperatorCall>;
+    /**
+     * Admin and pending admin of the contract.
+     */
+    admin(): Promise<AdminState>;
+    /**
+     * Withdraw the pending admin transfer, sourced by the current
+     * admin.
+     */
+    cancelAdminTransfer(): Promise<UnsignedOperatorCall>;
+    /**
+     * Pay `amount` of the collected fees, in the token's base units, to
+     * `to`, sourced by the pool admin.
+     */
+    claimFees(to: string, amount: bigint): Promise<UnsignedOperatorCall>;
+    /**
+     * Open a session over `rpcUrl` for `contractId`, listed in the
+     * deployment config or not, without a `Client` or local storage.
+     */
+    static open(rpc_url: string, contract_config: any, contract_id: string): PoolAdmin;
+    /**
+     * Stop deposits; transfers and withdrawals continue.
+     */
+    pauseDeposits(): Promise<UnsignedOperatorCall>;
+    /**
+     * Propose `newAdmin` (G… or C…), sourced by the current admin.
+     * The new admin takes over once it signs `acceptAdmin`. Builders
+     * refuse calls for a contract admin, which has to authorize its
+     * own.
+     */
+    proposeAdmin(new_admin: string): Promise<UnsignedOperatorCall>;
+    /**
+     * Point the pool at membership tree `tree`, sourced by the pool admin.
+     */
+    repointAllowlist(tree: string): Promise<UnsignedOperatorCall>;
+    /**
+     * Point the pool at non-membership tree `tree`, sourced by the pool
+     * admin.
+     */
+    repointBlocklist(tree: string): Promise<UnsignedOperatorCall>;
+    unpauseDeposits(): Promise<UnsignedOperatorCall>;
+    readonly contractId: string;
+    /**
+     * Whether the deployment config lists the contract.
+     */
+    readonly listed: boolean;
 }
 
 export class PoolConfigEntry {
@@ -338,12 +650,15 @@ export class PoolEstimate {
     private constructor();
     free(): void;
     [Symbol.dispose](): void;
-    readonly fees: string;
+    readonly fees: bigint;
     readonly txCount: number;
 }
 
 /**
  * Result of pool transact flows (`deposit`, `transfer`, `withdraw`, …).
+ *
+ * A flow the SDK refuses before its first step confirms rejects with a coded
+ * error instead. A refusal from the network still resolves as `failed`.
  */
 export class PoolExecuteResult {
     private constructor();
@@ -373,16 +688,21 @@ export class PoolInfo {
     readonly contractId: string;
     readonly contractType: string;
     readonly depositsPaused: boolean;
-    readonly fee: string;
+    readonly fee: bigint;
     readonly gvkMode: number | undefined;
     readonly ledger: number;
-    readonly maximumDepositAmount: string;
+    readonly maximumDepositAmount: bigint;
     readonly merkleCapacity: bigint;
     readonly merkleCurrentRootIndex: number | undefined;
     readonly merkleLevels: number;
     readonly merkleNextIndex: string;
     readonly merkleRoot: string | undefined;
-    readonly minimumDepositAmount: string;
+    readonly minimumDepositAmount: bigint;
+    /**
+     * Sum of the values of the pool's unspent notes, in token base units
+     * (`bigint` in JS), or `undefined` for a pool that does not keep it.
+     */
+    readonly notesTotal: bigint | undefined;
     readonly policyFlags: string[];
     readonly token: string;
     readonly totalCommitments: string;
@@ -405,10 +725,16 @@ export class PortfolioBalance {
     free(): void;
     [Symbol.dispose](): void;
     /**
-     * Stroops as a decimal string.
+     * Amount in token base units (`bigint` in JS).
      */
-    readonly amount: string;
+    readonly amount: bigint;
     readonly noteCount: number;
+    /**
+     * Unspent amount of the pending notes, left out of `amount` until a sync
+     * checks them (`bigint` in JS).
+     */
+    readonly pendingAmount: bigint;
+    readonly pendingNoteCount: number;
     readonly poolContractId: string;
     readonly tokenContractId: string;
     readonly tokenLabel: string;
@@ -422,19 +748,21 @@ export class PrivatePool {
     free(): void;
     [Symbol.dispose](): void;
     /**
-     * Open an admin audit cursor for this pool.
-     *
-     * `globalViewPrivateKeyHex` is the admin authority scalar as a
-     * `0x`-prefixed field hex string. Requires a pool-gvk deployment with
-     * GVK enabled.
-     */
-    audit(global_view_private_key_hex: string): Promise<GvkAudit>;
-    /**
-     * Balance in stroops (`bigint` in JS).
+     * Balance in token base units (`bigint` in JS), from checked notes only;
+     * see `pendingBalance`.
      */
     balance(): Promise<bigint>;
     /**
-     * Deposit tokens. `amount` is stroops (`bigint` in JS).
+     * Refuses a deposit of `amount` token base units (`bigint` in JS) that the
+     * pool would refuse, without building it.
+     */
+    checkDeposit(amount: bigint): Promise<void>;
+    /**
+     * Refuses a `transact` config the pool would refuse, without building it.
+     */
+    checkTransact(config: any): Promise<void>;
+    /**
+     * Deposit tokens. `amount` is in token base units (`bigint` in JS).
      */
     deposit(amount: bigint): Promise<PoolExecuteResult>;
     /**
@@ -445,23 +773,33 @@ export class PrivatePool {
      */
     disclose(req: DisclosureRequest): Promise<DisclosureReceipt | undefined>;
     /**
-     * Estimate how many on-chain transactions a spend of `amount` stroops
-     * would require, and the pool fees they pay.
+     * Estimate how many on-chain transactions a spend of `amount` token base
+     * units would require, and the pool fees they pay.
      */
     estimate(amount: bigint): Promise<PoolEstimate>;
     /**
-     * Fee the pool charges on every transaction, in stroops (`bigint` in JS).
+     * Fee the pool charges on every transaction, in token base units (`bigint`
+     * in JS).
      */
     fee(): Promise<bigint>;
     /**
      * Most one spend can send after paying the pool fee on every step, in
-     * stroops (`bigint` in JS).
+     * token base units (`bigint` in JS).
      */
     maxSpend(): Promise<bigint>;
     /**
      * User notes for this pool (commitments, amounts, spent status).
      */
     notes(): Promise<UserNoteSummary[]>;
+    /**
+     * Unspent amount of the pending notes, which `balance` leaves out until a
+     * sync checks them against the pool's event chain (`bigint` in JS).
+     */
+    pendingBalance(): Promise<bigint>;
+    /**
+     * Pool state read from the chain: fee, deposit limits, and pause flag.
+     */
+    poolInfo(): Promise<PoolInfo>;
     tokenDecimals(): Promise<number>;
     /**
      * Low-level pool `transact` call. See SDK [`Transact`] for field
@@ -485,6 +823,9 @@ export class PrivatePool {
 
 /**
  * Prover worker bridge — main-thread ↔ worker I/O for Groth16 proving.
+ *
+ * Every fork shares the worker, so a fallback to the serial worker applies to
+ * all of them.
  */
 export class ProverBridge {
     private constructor();
@@ -492,10 +833,34 @@ export class ProverBridge {
     [Symbol.dispose](): void;
     configureCircuitsBase(base_url: string, lock_json: string): Promise<void>;
     /**
+     * Sizes and starts a threaded prover worker's thread pool, which clamps
+     * the size to `1..=hardwareConcurrency`, and resolves to the number of
+     * threads proofs will run on (1 if the pool did not start). Rejects on
+     * the serial worker and after the first proof.
+     */
+    configureThreads(threads: number): Promise<number>;
+    /**
+     * Replace this (threaded) worker with the serial worker at `worker_url`,
+     * configured with these circuits, once a request to it times out. A pool
+     * thread that traps leaves its proof waiting forever; without this, every
+     * later proof would wait out its timeout too.
+     */
+    fallBackToSerialOnTimeout(worker_url: string, circuits_base_url: string, lock_json: string): void;
+    /**
+     * Whether a timeout replaced this worker with the serial one.
+     */
+    fellBackToSerial(): boolean;
+    /**
      * New handle to the same prover worker.
      */
     fork(): ProverBridge;
     ping(): Promise<void>;
+    /**
+     * Decompress the proving keys of `stems` into the shared cache, one
+     * circuit at a time. A failed circuit does not stop the others; the error
+     * names every circuit that failed and why.
+     */
+    prepareCircuits(stems: string[]): Promise<void>;
     static spawn(prover_worker_url: string): ProverBridge;
     toHandle(): ProverHandle;
 }
@@ -600,6 +965,20 @@ export class StorageHandle {
 }
 
 /**
+ * An admin call, simulated and ready for its source's signers.
+ */
+export class UnsignedOperatorCall {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    readonly call: OperatorCall;
+    /**
+     * Base64 `TransactionEnvelope` without signatures.
+     */
+    readonly envelopeXdr: string;
+}
+
+/**
  * Compact note view returned by [`crate::Account::user_notes`] and
  * [`crate::PrivatePool::notes`].
  */
@@ -608,9 +987,9 @@ export class UserNoteSummary {
     free(): void;
     [Symbol.dispose](): void;
     /**
-     * Stroops as a decimal string.
+     * Amount in token base units (`bigint` in JS).
      */
-    readonly amount: string;
+    readonly amount: bigint;
     readonly createdAtLedger: number;
     readonly gvkCiphertext: GlobalViewKeyCiphertext | undefined;
     /**
@@ -619,6 +998,11 @@ export class UserNoteSummary {
      */
     readonly id: string;
     readonly leafIndex: number;
+    /**
+     * Whether the note waits for a sync to check it against its pool's event
+     * chain. Pending notes count toward no balance and cannot be spent.
+     */
+    readonly pending: boolean;
     readonly poolContractId: string;
     readonly spent: boolean;
 }
@@ -650,7 +1034,7 @@ export class VerifyDisclosureOptions {
 }
 
 /**
- * Wallet adapter invoked from WASM (`FreighterSigner` or any object with the
+ * Wallet adapter invoked from WASM (`VarialSigner` or any object with the
  * three sign methods).
  */
 export class WalletSigner {
@@ -667,6 +1051,13 @@ export class WalletSigner {
  * [`crate::Client::new`] after checking storage / prompting the user.
  */
 export function bootnodeRequired(rpc_url: string, storage: StorageHandle, contract_config: any): Promise<boolean>;
+
+/**
+ * Circuits of the deployment's enabled pools and of key registration whose
+ * proving keys are not yet decompressed in the cache. Runs on the page, so
+ * `prepareProvers` starts no worker when there is nothing to do.
+ */
+export function circuitsToPrepare(contract_config: any, circuits_base_url: string, circuit_lock: string): Promise<string[]>;
 
 /**
  * Configure the SDK telemetry settings (log level, sink targets, buffer sizes,
@@ -696,11 +1087,6 @@ export function configureTelemetry(config: any): void;
  * corresponding settings in that case.
  */
 export function debugLogsEnabled(): boolean;
-
-/**
- * Derive the ASP membership tree leaf from explicit public inputs.
- */
-export function deriveAspUserLeaf(note_public_key: string, membership_blinding: string): string;
 
 /**
  * Return recent formatted log output aggregated from the in-memory ring
@@ -749,10 +1135,13 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_account_free: (a: number, b: number) => void;
+    readonly __wbg_adminstate_free: (a: number, b: number) => void;
+    readonly __wbg_allowlistoperator_free: (a: number, b: number) => void;
     readonly __wbg_aspmembership_free: (a: number, b: number) => void;
     readonly __wbg_aspnonmembership_free: (a: number, b: number) => void;
     readonly __wbg_assetdescriptor_free: (a: number, b: number) => void;
     readonly __wbg_babyjubjubpoint_free: (a: number, b: number) => void;
+    readonly __wbg_blocklistoperator_free: (a: number, b: number) => void;
     readonly __wbg_client_free: (a: number, b: number) => void;
     readonly __wbg_contractconfig_free: (a: number, b: number) => void;
     readonly __wbg_contractsstatedata_free: (a: number, b: number) => void;
@@ -764,7 +1153,12 @@ export interface InitOutput {
     readonly __wbg_disclosureverificationreport_free: (a: number, b: number) => void;
     readonly __wbg_globalviewkeyciphertext_free: (a: number, b: number) => void;
     readonly __wbg_gvkaudit_free: (a: number, b: number) => void;
+    readonly __wbg_gvkauthority_free: (a: number, b: number) => void;
+    readonly __wbg_notekeyowner_free: (a: number, b: number) => void;
+    readonly __wbg_notekeyownerlookup_free: (a: number, b: number) => void;
     readonly __wbg_operationalfeeditem_free: (a: number, b: number) => void;
+    readonly __wbg_operatorcall_free: (a: number, b: number) => void;
+    readonly __wbg_pooladmin_free: (a: number, b: number) => void;
     readonly __wbg_poolconfigentry_free: (a: number, b: number) => void;
     readonly __wbg_poolestimate_free: (a: number, b: number) => void;
     readonly __wbg_poolexecuteresult_free: (a: number, b: number) => void;
@@ -780,6 +1174,7 @@ export interface InitOutput {
     readonly __wbg_sinkregistration_free: (a: number, b: number) => void;
     readonly __wbg_storage_free: (a: number, b: number) => void;
     readonly __wbg_storagehandle_free: (a: number, b: number) => void;
+    readonly __wbg_unsignedoperatorcall_free: (a: number, b: number) => void;
     readonly __wbg_usernotesummary_free: (a: number, b: number) => void;
     readonly __wbg_userpublickeys_free: (a: number, b: number) => void;
     readonly __wbg_verifierentry_free: (a: number, b: number) => void;
@@ -796,6 +1191,18 @@ export interface InitOutput {
     readonly account_signerAddress: (a: number, b: number) => void;
     readonly account_userAddress: (a: number, b: number) => void;
     readonly account_userNotes: (a: number, b: number) => number;
+    readonly adminstate_admin: (a: number, b: number) => void;
+    readonly adminstate_pendingAdmin: (a: number, b: number) => void;
+    readonly allowlistoperator_acceptAdmin: (a: number) => number;
+    readonly allowlistoperator_admin: (a: number) => number;
+    readonly allowlistoperator_cancelAdminTransfer: (a: number) => number;
+    readonly allowlistoperator_contractId: (a: number, b: number) => void;
+    readonly allowlistoperator_deriveUserLeaf: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly allowlistoperator_insertLeaf: (a: number, b: number, c: number) => number;
+    readonly allowlistoperator_listed: (a: number) => number;
+    readonly allowlistoperator_open: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly allowlistoperator_proposeAdmin: (a: number, b: number, c: number) => number;
+    readonly allowlistoperator_state: (a: number) => number;
     readonly aspmembership_admin: (a: number, b: number) => void;
     readonly aspmembership_capacity: (a: number) => bigint;
     readonly aspmembership_contractId: (a: number, b: number) => void;
@@ -818,14 +1225,33 @@ export interface InitOutput {
     readonly assetdescriptor_symbol: (a: number, b: number) => void;
     readonly babyjubjubpoint_x: (a: number, b: number) => void;
     readonly babyjubjubpoint_y: (a: number, b: number) => void;
+    readonly blocklistoperator_acceptAdmin: (a: number) => number;
+    readonly blocklistoperator_admin: (a: number) => number;
+    readonly blocklistoperator_cancelAdminTransfer: (a: number) => number;
+    readonly blocklistoperator_contractId: (a: number, b: number) => void;
+    readonly blocklistoperator_deleteKey: (a: number, b: number, c: number) => number;
+    readonly blocklistoperator_insertKeys: (a: number, b: number, c: number) => number;
+    readonly blocklistoperator_listed: (a: number) => number;
+    readonly blocklistoperator_open: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly blocklistoperator_proposeAdmin: (a: number, b: number, c: number) => number;
+    readonly blocklistoperator_state: (a: number) => number;
     readonly bootnodeRequired: (a: number, b: number, c: number, d: number) => number;
+    readonly circuitsToPrepare: (a: number, b: number, c: number, d: number, e: number) => number;
     readonly client_account: (a: number, b: number, c: number, d: number) => number;
     readonly client_allContractsData: (a: number) => number;
-    readonly client_aspState: (a: number) => number;
+    readonly client_allowlistIds: (a: number, b: number) => void;
+    readonly client_allowlistOperator: (a: number, b: number, c: number) => number;
     readonly client_backgroundSync: (a: number) => number;
+    readonly client_blocklistIds: (a: number, b: number) => void;
+    readonly client_blocklistOperator: (a: number, b: number, c: number) => number;
     readonly client_contractConfig: (a: number) => number;
+    readonly client_gvkAuthority: (a: number, b: number, c: number, d: number) => void;
     readonly client_new: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
+    readonly client_noteKeyOwnerLookup: (a: number, b: number, c: number) => number;
     readonly client_operationalFeed: (a: number, b: number) => number;
+    readonly client_poolAdmin: (a: number, b: number, c: number) => number;
+    readonly client_poolContractsData: (a: number, b: number, c: number) => number;
+    readonly client_poolIds: (a: number, b: number) => void;
     readonly client_recipientLookup: (a: number, b: number, c: number) => number;
     readonly client_stopBackgroundSync: (a: number) => void;
     readonly client_sync: (a: number) => number;
@@ -848,7 +1274,6 @@ export interface InitOutput {
     readonly contractsstatedata_aspNonMembership: (a: number) => number;
     readonly contractsstatedata_pools: (a: number, b: number) => void;
     readonly debugLogsEnabled: () => number;
-    readonly deriveAspUserLeaf: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly disclosurecircuitmetadata_levels: (a: number) => number;
     readonly disclosurecircuitmetadata_nNotes: (a: number) => number;
     readonly disclosurecircuitmetadata_name: (a: number, b: number) => void;
@@ -884,6 +1309,11 @@ export interface InitOutput {
     readonly globalviewkeyciphertext_c3: (a: number, b: number) => void;
     readonly globalviewkeyciphertext_r: (a: number) => number;
     readonly gvkaudit_nextTx: (a: number) => number;
+    readonly gvkauthority_audit: (a: number, b: number, c: number) => number;
+    readonly notekeyowner_address: (a: number, b: number) => void;
+    readonly notekeyowner_noteKey: (a: number, b: number) => void;
+    readonly notekeyownerlookup_owners: (a: number, b: number) => void;
+    readonly notekeyownerlookup_registryFullySynced: (a: number) => number;
     readonly operationalfeeditem_body: (a: number, b: number) => void;
     readonly operationalfeeditem_contractId: (a: number, b: number) => void;
     readonly operationalfeeditem_kind: (a: number, b: number) => void;
@@ -891,7 +1321,26 @@ export interface InitOutput {
     readonly operationalfeeditem_poolContractId: (a: number, b: number) => void;
     readonly operationalfeeditem_title: (a: number, b: number) => void;
     readonly operationalfeeditem_txType: (a: number, b: number) => void;
+    readonly operatorcall_args: (a: number, b: number) => void;
+    readonly operatorcall_contractId: (a: number, b: number) => void;
+    readonly operatorcall_fee: (a: number) => number;
+    readonly operatorcall_method: (a: number, b: number) => void;
+    readonly operatorcall_sequence: (a: number, b: number) => void;
+    readonly operatorcall_source: (a: number, b: number) => void;
+    readonly operatorcall_validUntil: (a: number) => number;
     readonly parseTokenAmount: (a: number, b: number, c: number, d: number) => void;
+    readonly pooladmin_acceptAdmin: (a: number) => number;
+    readonly pooladmin_admin: (a: number) => number;
+    readonly pooladmin_cancelAdminTransfer: (a: number) => number;
+    readonly pooladmin_claimFees: (a: number, b: number, c: number, d: bigint, e: bigint) => number;
+    readonly pooladmin_contractId: (a: number, b: number) => void;
+    readonly pooladmin_listed: (a: number) => number;
+    readonly pooladmin_open: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+    readonly pooladmin_pauseDeposits: (a: number) => number;
+    readonly pooladmin_proposeAdmin: (a: number, b: number, c: number) => number;
+    readonly pooladmin_repointAllowlist: (a: number, b: number, c: number) => number;
+    readonly pooladmin_repointBlocklist: (a: number, b: number, c: number) => number;
+    readonly pooladmin_unpauseDeposits: (a: number) => number;
     readonly poolconfigentry_asset: (a: number) => number;
     readonly poolconfigentry_deploymentLedger: (a: number) => number;
     readonly poolconfigentry_enabled: (a: number) => number;
@@ -924,6 +1373,7 @@ export interface InitOutput {
     readonly poolinfo_merkleNextIndex: (a: number, b: number) => void;
     readonly poolinfo_merkleRoot: (a: number, b: number) => void;
     readonly poolinfo_minimumDepositAmount: (a: number, b: number) => void;
+    readonly poolinfo_notesTotal: (a: number, b: number) => void;
     readonly poolinfo_policyFlags: (a: number, b: number) => void;
     readonly poolinfo_token: (a: number, b: number) => void;
     readonly poolinfo_totalCommitments: (a: number, b: number) => void;
@@ -933,17 +1383,22 @@ export interface InitOutput {
     readonly pooloptions_poolContract: (a: number, b: number) => void;
     readonly portfoliobalance_amount: (a: number, b: number) => void;
     readonly portfoliobalance_noteCount: (a: number) => number;
+    readonly portfoliobalance_pendingAmount: (a: number, b: number) => void;
+    readonly portfoliobalance_pendingNoteCount: (a: number) => number;
     readonly portfoliobalance_poolContractId: (a: number, b: number) => void;
     readonly portfoliobalance_tokenContractId: (a: number, b: number) => void;
     readonly portfoliobalance_tokenLabel: (a: number, b: number) => void;
-    readonly privatepool_audit: (a: number, b: number, c: number) => number;
     readonly privatepool_balance: (a: number) => number;
+    readonly privatepool_checkDeposit: (a: number, b: bigint, c: bigint) => number;
+    readonly privatepool_checkTransact: (a: number, b: number) => number;
     readonly privatepool_deposit: (a: number, b: bigint, c: bigint) => number;
     readonly privatepool_disclose: (a: number, b: number) => number;
     readonly privatepool_estimate: (a: number, b: bigint, c: bigint) => number;
     readonly privatepool_fee: (a: number) => number;
     readonly privatepool_maxSpend: (a: number) => number;
     readonly privatepool_notes: (a: number) => number;
+    readonly privatepool_pendingBalance: (a: number) => number;
+    readonly privatepool_poolInfo: (a: number) => number;
     readonly privatepool_tokenDecimals: (a: number) => number;
     readonly privatepool_transact: (a: number, b: number) => number;
     readonly privatepool_transfer: (a: number, b: number, c: number, d: bigint, e: bigint) => number;
@@ -951,8 +1406,12 @@ export interface InitOutput {
     readonly privatepool_verifyDisclosure: (a: number, b: number, c: number, d: number) => number;
     readonly privatepool_withdraw: (a: number, b: bigint, c: bigint, d: number, e: number) => number;
     readonly proverbridge_configureCircuitsBase: (a: number, b: number, c: number, d: number, e: number) => number;
+    readonly proverbridge_configureThreads: (a: number, b: number) => number;
+    readonly proverbridge_fallBackToSerialOnTimeout: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+    readonly proverbridge_fellBackToSerial: (a: number) => number;
     readonly proverbridge_fork: (a: number) => number;
     readonly proverbridge_ping: (a: number) => number;
+    readonly proverbridge_prepareCircuits: (a: number, b: number, c: number) => number;
     readonly proverbridge_spawn: (a: number, b: number) => number;
     readonly proverbridge_toHandle: (a: number) => number;
     readonly publickeyentry_address: (a: number, b: number) => void;
@@ -972,11 +1431,14 @@ export interface InitOutput {
     readonly storage_fork: (a: number) => number;
     readonly storage_open: (a: number) => number;
     readonly storage_toHandle: (a: number) => number;
+    readonly unsignedoperatorcall_call: (a: number) => number;
+    readonly unsignedoperatorcall_envelopeXdr: (a: number, b: number) => void;
     readonly usernotesummary_amount: (a: number, b: number) => void;
     readonly usernotesummary_createdAtLedger: (a: number) => number;
     readonly usernotesummary_gvkCiphertext: (a: number) => number;
     readonly usernotesummary_id: (a: number, b: number) => void;
     readonly usernotesummary_leafIndex: (a: number) => number;
+    readonly usernotesummary_pending: (a: number) => number;
     readonly usernotesummary_poolContractId: (a: number, b: number) => void;
     readonly usernotesummary_spent: (a: number) => number;
     readonly userpublickeys_encryptionPublicKey: (a: number, b: number) => void;
@@ -1002,11 +1464,11 @@ export interface InitOutput {
     readonly rust_sqlite_wasm_realloc: (a: number, b: number) => number;
     readonly sqlite3_os_end: () => number;
     readonly sqlite3_os_init: () => number;
-    readonly __wasm_bindgen_func_elem_10512: (a: number, b: number, c: number, d: number) => void;
-    readonly __wasm_bindgen_func_elem_10514: (a: number, b: number, c: number, d: number) => void;
-    readonly __wasm_bindgen_func_elem_1845: (a: number, b: number, c: number) => void;
-    readonly __wasm_bindgen_func_elem_10431: (a: number, b: number) => void;
-    readonly __wasm_bindgen_func_elem_6720: (a: number, b: number) => void;
+    readonly __wasm_bindgen_func_elem_11947: (a: number, b: number, c: number, d: number) => void;
+    readonly __wasm_bindgen_func_elem_11949: (a: number, b: number, c: number, d: number) => void;
+    readonly __wasm_bindgen_func_elem_2118: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_11866: (a: number, b: number) => void;
+    readonly __wasm_bindgen_func_elem_7967: (a: number, b: number) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_export3: (a: number) => void;

@@ -138,6 +138,243 @@ export class Account {
 }
 if (Symbol.dispose) Account.prototype[Symbol.dispose] = Account.prototype.free;
 
+/**
+ * A contract's admin and the admin proposed to replace it.
+ */
+export class AdminState {
+    static __wrap(ptr) {
+        const obj = Object.create(AdminState.prototype);
+        obj.__wbg_ptr = ptr;
+        AdminStateFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        AdminStateFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_adminstate_free(ptr, 0);
+    }
+    /**
+     * @returns {string}
+     */
+    get admin() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.adminstate_admin(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Set between `update_admin` and `accept_admin` or
+     * `cancel_admin_transfer`.
+     * @returns {string | undefined}
+     */
+    get pendingAdmin() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.adminstate_pendingAdmin(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+}
+if (Symbol.dispose) AdminState.prototype[Symbol.dispose] = AdminState.prototype.free;
+
+/**
+ * Session for the admin of one membership tree.
+ *
+ * Open with `client.allowlistOperator(contractId)`, or without a client with
+ * `AllowlistOperator.open(rpcUrl, contractConfig, contractId)`.
+ */
+export class AllowlistOperator {
+    static __wrap(ptr) {
+        const obj = Object.create(AllowlistOperator.prototype);
+        obj.__wbg_ptr = ptr;
+        AllowlistOperatorFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        AllowlistOperatorFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_allowlistoperator_free(ptr, 0);
+    }
+    /**
+     * Complete the pending admin transfer, sourced by the pending
+     * admin.
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    acceptAdmin() {
+        const ret = wasm.allowlistoperator_acceptAdmin(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Admin and pending admin of the contract.
+     * @returns {Promise<AdminState>}
+     */
+    admin() {
+        const ret = wasm.allowlistoperator_admin(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Withdraw the pending admin transfer, sourced by the current
+     * admin.
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    cancelAdminTransfer() {
+        const ret = wasm.allowlistoperator_cancelAdminTransfer(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * @returns {string}
+     */
+    get contractId() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.allowlistoperator_contractId(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Derive the membership leaf of a user from their note public key and
+     * membership blinding, both `0x` hex.
+     * @param {string} note_public_key
+     * @param {string} membership_blinding
+     * @returns {string}
+     */
+    static deriveUserLeaf(note_public_key, membership_blinding) {
+        let deferred4_0;
+        let deferred4_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(note_public_key, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(membership_blinding, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.allowlistoperator_deriveUserLeaf(retptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr3 = r0;
+            var len3 = r1;
+            if (r3) {
+                ptr3 = 0; len3 = 0;
+                throw takeObject(r2);
+            }
+            deferred4_0 = ptr3;
+            deferred4_1 = len3;
+            return getStringFromWasm0(ptr3, len3);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
+     * Append `leaf` (`0x` hex), sourced by the tree's admin.
+     * @param {string} leaf
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    insertLeaf(leaf) {
+        const ptr0 = passStringToWasm0(leaf, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.allowlistoperator_insertLeaf(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * Whether the deployment config lists the contract.
+     * @returns {boolean}
+     */
+    get listed() {
+        const ret = wasm.allowlistoperator_listed(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Open a session over `rpcUrl` for `contractId`, listed in the
+     * deployment config or not, without a `Client` or local storage.
+     * @param {string} rpc_url
+     * @param {any} contract_config
+     * @param {string} contract_id
+     * @returns {AllowlistOperator}
+     */
+    static open(rpc_url, contract_config, contract_id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(rpc_url, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.allowlistoperator_open(retptr, ptr0, len0, addHeapObject(contract_config), ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return AllowlistOperator.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Propose `newAdmin` (G… or C…), sourced by the current admin.
+     * The new admin takes over once it signs `acceptAdmin`. Builders
+     * refuse calls for a contract admin, which has to authorize its
+     * own.
+     * @param {string} new_admin
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    proposeAdmin(new_admin) {
+        const ptr0 = passStringToWasm0(new_admin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.allowlistoperator_proposeAdmin(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * On-chain state of the tree.
+     * @returns {Promise<AspMembership>}
+     */
+    state() {
+        const ret = wasm.allowlistoperator_state(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+}
+if (Symbol.dispose) AllowlistOperator.prototype[Symbol.dispose] = AllowlistOperator.prototype.free;
+
 export class AspMembership {
     static __wrap(ptr) {
         const obj = Object.create(AspMembership.prototype);
@@ -580,6 +817,157 @@ export class BabyJubJubPoint {
 if (Symbol.dispose) BabyJubJubPoint.prototype[Symbol.dispose] = BabyJubJubPoint.prototype.free;
 
 /**
+ * Session for the admin of one non-membership tree.
+ *
+ * Open with `client.blocklistOperator(contractId)`, or without a client with
+ * `BlocklistOperator.open(rpcUrl, contractConfig, contractId)`.
+ */
+export class BlocklistOperator {
+    static __wrap(ptr) {
+        const obj = Object.create(BlocklistOperator.prototype);
+        obj.__wbg_ptr = ptr;
+        BlocklistOperatorFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        BlocklistOperatorFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_blocklistoperator_free(ptr, 0);
+    }
+    /**
+     * Complete the pending admin transfer, sourced by the pending
+     * admin.
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    acceptAdmin() {
+        const ret = wasm.blocklistoperator_acceptAdmin(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Admin and pending admin of the contract.
+     * @returns {Promise<AdminState>}
+     */
+    admin() {
+        const ret = wasm.blocklistoperator_admin(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Withdraw the pending admin transfer, sourced by the current
+     * admin.
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    cancelAdminTransfer() {
+        const ret = wasm.blocklistoperator_cancelAdminTransfer(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * @returns {string}
+     */
+    get contractId() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.blocklistoperator_contractId(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Unblock a note public key (`0x` hex), sourced by the tree's admin.
+     * @param {string} note_key
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    deleteKey(note_key) {
+        const ptr0 = passStringToWasm0(note_key, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.blocklistoperator_deleteKey(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * Block note public keys (`0x` hex), sourced by the tree's admin.
+     * Repeats are dropped.
+     * @param {string[]} note_keys
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    insertKeys(note_keys) {
+        const ptr0 = passArrayJsValueToWasm0(note_keys, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.blocklistoperator_insertKeys(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * Whether the deployment config lists the contract.
+     * @returns {boolean}
+     */
+    get listed() {
+        const ret = wasm.blocklistoperator_listed(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Open a session over `rpcUrl` for `contractId`, listed in the
+     * deployment config or not, without a `Client` or local storage.
+     * @param {string} rpc_url
+     * @param {any} contract_config
+     * @param {string} contract_id
+     * @returns {BlocklistOperator}
+     */
+    static open(rpc_url, contract_config, contract_id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(rpc_url, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.blocklistoperator_open(retptr, ptr0, len0, addHeapObject(contract_config), ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return BlocklistOperator.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Propose `newAdmin` (G… or C…), sourced by the current admin.
+     * The new admin takes over once it signs `acceptAdmin`. Builders
+     * refuse calls for a contract admin, which has to authorize its
+     * own.
+     * @param {string} new_admin
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    proposeAdmin(new_admin) {
+        const ptr0 = passStringToWasm0(new_admin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.blocklistoperator_proposeAdmin(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * On-chain state of the tree.
+     * @returns {Promise<AspNonMembership>}
+     */
+    state() {
+        const ret = wasm.blocklistoperator_state(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+}
+if (Symbol.dispose) BlocklistOperator.prototype[Symbol.dispose] = BlocklistOperator.prototype.free;
+
+/**
  * Deployment-scoped browser SDK runtime: native [`NativeClient`] plus worker
  * handles.
  */
@@ -628,12 +1016,33 @@ export class Client {
         return takeObject(ret);
     }
     /**
-     * On-chain ASP membership and non-membership state.
-     * @returns {Promise<ContractsStateData>}
+     * Membership trees of the deployment, `asp_membership` first.
+     * @returns {string[]}
      */
-    aspState() {
-        const ret = wasm.client_aspState(this.__wbg_ptr);
-        return takeObject(ret);
+    allowlistIds() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.client_allowlistIds(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Open a session for the admin of `contractId`, listed in `allowlistIds()`
+     * or not.
+     * @param {string} contract_id
+     * @returns {AllowlistOperator}
+     */
+    allowlistOperator(contract_id) {
+        const ptr0 = passStringToWasm0(contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_allowlistOperator(this.__wbg_ptr, ptr0, len0);
+        return AllowlistOperator.__wrap(ret);
     }
     /**
      * Start background contract-event sync into local storage.
@@ -648,6 +1057,35 @@ export class Client {
         return takeObject(ret);
     }
     /**
+     * Non-membership trees of the deployment.
+     * @returns {string[]}
+     */
+    blocklistIds() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.client_blocklistIds(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Open a session for the admin of `contractId`, listed in `blocklistIds()`
+     * or not.
+     * @param {string} contract_id
+     * @returns {BlocklistOperator}
+     */
+    blocklistOperator(contract_id) {
+        const ptr0 = passStringToWasm0(contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_blocklistOperator(this.__wbg_ptr, ptr0, len0);
+        return BlocklistOperator.__wrap(ret);
+    }
+    /**
      * Deployment config used by this client (contract addresses, pools,
      * network).
      * @returns {ContractConfig}
@@ -655,6 +1093,31 @@ export class Client {
     contractConfig() {
         const ret = wasm.client_contractConfig(this.__wbg_ptr);
         return ContractConfig.__wrap(ret);
+    }
+    /**
+     * Open a session for a Global View Key private key, a `0x`-prefixed
+     * field hex string. The SDK wipes its copies of the key once the session
+     * and its audit cursors are freed; the JS string, stack copies, and the
+     * wasm-bindgen glue's copy of non-ASCII input are not.
+     * @param {string} global_view_private_key_hex
+     * @returns {GvkAuthority}
+     */
+    gvkAuthority(global_view_private_key_hex) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(global_view_private_key_hex, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.client_gvkAuthority(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return GvkAuthority.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
     }
     /**
      * Build the client from an already spawned, configured and pinged
@@ -677,6 +1140,23 @@ export class Client {
         return takeObject(ret);
     }
     /**
+     * Reverse lookup in the configured public key registry: every address
+     * that registered each of `note_keys` (`0x` big-endian field hex, as in
+     * a GVK-audited note's `pk`).
+     *
+     * Several addresses may register the same key, each proving control of
+     * it at registration time, so a key may have several owners or none.
+     * Owners are complete only once `registryFullySynced` is set.
+     * @param {string[]} note_keys
+     * @returns {Promise<NoteKeyOwnerLookup>}
+     */
+    noteKeyOwnerLookup(note_keys) {
+        const ptr0 = passArrayJsValueToWasm0(note_keys, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_noteKeyOwnerLookup(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
      * Recent deployment activity (pool events, registry registrations, ASP
      * updates).
      * @param {number} limit
@@ -685,6 +1165,47 @@ export class Client {
     operationalFeed(limit) {
         const ret = wasm.client_operationalFeed(this.__wbg_ptr, limit);
         return takeObject(ret);
+    }
+    /**
+     * Open a session for the admin of `contractId`, listed in `poolIds()` or
+     * not.
+     * @param {string} contract_id
+     * @returns {PoolAdmin}
+     */
+    poolAdmin(contract_id) {
+        const ptr0 = passStringToWasm0(contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_poolAdmin(this.__wbg_ptr, ptr0, len0);
+        return PoolAdmin.__wrap(ret);
+    }
+    /**
+     * On-chain state of one enabled pool and of the trees it uses. A pool
+     * that fails to read fails only its own call.
+     * @param {string} pool_contract_id
+     * @returns {Promise<ContractsStateData>}
+     */
+    poolContractsData(pool_contract_id) {
+        const ptr0 = passStringToWasm0(pool_contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.client_poolContractsData(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * Pools of the deployment, enabled or not, in config order.
+     * @returns {string[]}
+     */
+    poolIds() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.client_poolIds(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
     }
     /**
      * Look up a recipient's registered note and encryption public keys.
@@ -1677,8 +2198,8 @@ if (Symbol.dispose) GlobalViewKeyCiphertext.prototype[Symbol.dispose] = GlobalVi
 /**
  * Cursor over decrypted pool transacts for admin audit.
  *
- * Holds the admin view private key for its lifetime; drop the cursor when
- * finished rather than retaining it longer than needed.
+ * Holds the authority key until `nextTx()` returns `null` or `free()` runs,
+ * and both wipe it.
  */
 export class GvkAudit {
     static __wrap(ptr) {
@@ -1707,6 +2228,159 @@ export class GvkAudit {
     }
 }
 if (Symbol.dispose) GvkAudit.prototype[Symbol.dispose] = GvkAudit.prototype.free;
+
+/**
+ * Session for the holder of a Global View Key private key.
+ *
+ * Holds the key for its lifetime; free it when finished.
+ * Open with `client.gvkAuthority(globalViewPrivateKeyHex)`.
+ */
+export class GvkAuthority {
+    static __wrap(ptr) {
+        const obj = Object.create(GvkAuthority.prototype);
+        obj.__wbg_ptr = ptr;
+        GvkAuthorityFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        GvkAuthorityFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_gvkauthority_free(ptr, 0);
+    }
+    /**
+     * Sync local storage, then open an audit cursor over a pool's private
+     * transacts. Requires a pool-gvk pool configured with this key.
+     * @param {string} pool_contract_id
+     * @returns {Promise<GvkAudit>}
+     */
+    audit(pool_contract_id) {
+        const ptr0 = passStringToWasm0(pool_contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.gvkauthority_audit(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+}
+if (Symbol.dispose) GvkAuthority.prototype[Symbol.dispose] = GvkAuthority.prototype.free;
+
+/**
+ * A Stellar address that registered a note public key.
+ */
+export class NoteKeyOwner {
+    static __wrap(ptr) {
+        const obj = Object.create(NoteKeyOwner.prototype);
+        obj.__wbg_ptr = ptr;
+        NoteKeyOwnerFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        NoteKeyOwnerFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_notekeyowner_free(ptr, 0);
+    }
+    /**
+     * @returns {string}
+     */
+    get address() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.notekeyowner_address(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Note public key as a `0x` big-endian field hex string (same encoding as
+     * a GVK-audited note's `pk`).
+     * @returns {string}
+     */
+    get noteKey() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.notekeyowner_noteKey(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+}
+if (Symbol.dispose) NoteKeyOwner.prototype[Symbol.dispose] = NoteKeyOwner.prototype.free;
+
+/**
+ * Addresses that registered the requested note public keys in the
+ * configured public key registry.
+ */
+export class NoteKeyOwnerLookup {
+    static __wrap(ptr) {
+        const obj = Object.create(NoteKeyOwnerLookup.prototype);
+        obj.__wbg_ptr = ptr;
+        NoteKeyOwnerLookupFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        NoteKeyOwnerLookupFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_notekeyownerlookup_free(ptr, 0);
+    }
+    /**
+     * One entry per (note key, address) pair; a key with several entries has
+     * been registered by several addresses.
+     * @returns {NoteKeyOwner[]}
+     */
+    get owners() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.notekeyownerlookup_owners(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Whether the registry is indexed up to the network tip and all of its
+     * indexed events are processed into owners; until then a key can still
+     * gain owners.
+     * @returns {boolean}
+     */
+    get registryFullySynced() {
+        const ret = wasm.notekeyownerlookup_registryFullySynced(this.__wbg_ptr);
+        return ret !== 0;
+    }
+}
+if (Symbol.dispose) NoteKeyOwnerLookup.prototype[Symbol.dispose] = NoteKeyOwnerLookup.prototype.free;
 
 export class OperationalFeedItem {
     static __wrap(ptr) {
@@ -1848,6 +2522,309 @@ export class OperationalFeedItem {
     }
 }
 if (Symbol.dispose) OperationalFeedItem.prototype[Symbol.dispose] = OperationalFeedItem.prototype.free;
+
+/**
+ * What an admin call envelope does, as its signers read it.
+ */
+export class OperatorCall {
+    static __wrap(ptr) {
+        const obj = Object.create(OperatorCall.prototype);
+        obj.__wbg_ptr = ptr;
+        OperatorCallFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        OperatorCallFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_operatorcall_free(ptr, 0);
+    }
+    /**
+     * Arguments as text: addresses as strkeys, 256-bit integers as `0x` hex.
+     * @returns {string[]}
+     */
+    get args() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.operatorcall_args(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get contractId() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.operatorcall_contractId(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Most the source pays, in stroops.
+     * @returns {number}
+     */
+    get fee() {
+        const ret = wasm.operatorcall_fee(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * @returns {string}
+     */
+    get method() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.operatorcall_method(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get sequence() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.operatorcall_sequence(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    get source() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.operatorcall_source(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Unix seconds after which the network refuses the envelope.
+     * @returns {number}
+     */
+    get validUntil() {
+        const ret = wasm.operatorcall_validUntil(this.__wbg_ptr);
+        return ret;
+    }
+}
+if (Symbol.dispose) OperatorCall.prototype[Symbol.dispose] = OperatorCall.prototype.free;
+
+/**
+ * Session for the admin of one pool.
+ *
+ * Open with `client.poolAdmin(contractId)`, or without a client with
+ * `PoolAdmin.open(rpcUrl, contractConfig, contractId)`.
+ */
+export class PoolAdmin {
+    static __wrap(ptr) {
+        const obj = Object.create(PoolAdmin.prototype);
+        obj.__wbg_ptr = ptr;
+        PoolAdminFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        PoolAdminFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_pooladmin_free(ptr, 0);
+    }
+    /**
+     * Complete the pending admin transfer, sourced by the pending
+     * admin.
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    acceptAdmin() {
+        const ret = wasm.pooladmin_acceptAdmin(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Admin and pending admin of the contract.
+     * @returns {Promise<AdminState>}
+     */
+    admin() {
+        const ret = wasm.pooladmin_admin(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Withdraw the pending admin transfer, sourced by the current
+     * admin.
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    cancelAdminTransfer() {
+        const ret = wasm.pooladmin_cancelAdminTransfer(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Pay `amount` of the collected fees, in the token's base units, to
+     * `to`, sourced by the pool admin.
+     * @param {string} to
+     * @param {bigint} amount
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    claimFees(to, amount) {
+        const ptr0 = passStringToWasm0(to, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pooladmin_claimFees(this.__wbg_ptr, ptr0, len0, amount, amount >> BigInt(64));
+        return takeObject(ret);
+    }
+    /**
+     * @returns {string}
+     */
+    get contractId() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.pooladmin_contractId(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Whether the deployment config lists the contract.
+     * @returns {boolean}
+     */
+    get listed() {
+        const ret = wasm.pooladmin_listed(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * Open a session over `rpcUrl` for `contractId`, listed in the
+     * deployment config or not, without a `Client` or local storage.
+     * @param {string} rpc_url
+     * @param {any} contract_config
+     * @param {string} contract_id
+     * @returns {PoolAdmin}
+     */
+    static open(rpc_url, contract_config, contract_id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(rpc_url, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(contract_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.pooladmin_open(retptr, ptr0, len0, addHeapObject(contract_config), ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return PoolAdmin.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Stop deposits; transfers and withdrawals continue.
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    pauseDeposits() {
+        const ret = wasm.pooladmin_pauseDeposits(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Propose `newAdmin` (G… or C…), sourced by the current admin.
+     * The new admin takes over once it signs `acceptAdmin`. Builders
+     * refuse calls for a contract admin, which has to authorize its
+     * own.
+     * @param {string} new_admin
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    proposeAdmin(new_admin) {
+        const ptr0 = passStringToWasm0(new_admin, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pooladmin_proposeAdmin(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * Point the pool at membership tree `tree`, sourced by the pool admin.
+     * @param {string} tree
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    repointAllowlist(tree) {
+        const ptr0 = passStringToWasm0(tree, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pooladmin_repointAllowlist(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * Point the pool at non-membership tree `tree`, sourced by the pool
+     * admin.
+     * @param {string} tree
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    repointBlocklist(tree) {
+        const ptr0 = passStringToWasm0(tree, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.pooladmin_repointBlocklist(this.__wbg_ptr, ptr0, len0);
+        return takeObject(ret);
+    }
+    /**
+     * @returns {Promise<UnsignedOperatorCall>}
+     */
+    unpauseDeposits() {
+        const ret = wasm.pooladmin_unpauseDeposits(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+}
+if (Symbol.dispose) PoolAdmin.prototype[Symbol.dispose] = PoolAdmin.prototype.free;
 
 export class PoolConfigEntry {
     static __wrap(ptr) {
@@ -1991,22 +2968,17 @@ export class PoolEstimate {
         wasm.__wbg_poolestimate_free(ptr, 0);
     }
     /**
-     * @returns {string}
+     * @returns {bigint}
      */
     get fees() {
-        let deferred1_0;
-        let deferred1_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.poolestimate_fees(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
+            var r0 = getDataViewMemory0().getBigInt64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            return (BigInt.asUintN(64, r0) | (BigInt.asUintN(64, r2) << BigInt(64)));
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -2021,6 +2993,9 @@ if (Symbol.dispose) PoolEstimate.prototype[Symbol.dispose] = PoolEstimate.protot
 
 /**
  * Result of pool transact flows (`deposit`, `transfer`, `withdraw`, …).
+ *
+ * A flow the SDK refuses before its first step confirms rejects with a coded
+ * error instead. A refusal from the network still resolves as `failed`.
  */
 export class PoolExecuteResult {
     static __wrap(ptr) {
@@ -2250,22 +3225,17 @@ export class PoolInfo {
         return ret !== 0;
     }
     /**
-     * @returns {string}
+     * @returns {bigint}
      */
     get fee() {
-        let deferred1_0;
-        let deferred1_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.poolinfo_fee(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
+            var r0 = getDataViewMemory0().getBigInt64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            return (BigInt.asUintN(64, r0) | (BigInt.asUintN(64, r2) << BigInt(64)));
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -2283,22 +3253,17 @@ export class PoolInfo {
         return ret >>> 0;
     }
     /**
-     * @returns {string}
+     * @returns {bigint}
      */
     get maximumDepositAmount() {
-        let deferred1_0;
-        let deferred1_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.poolinfo_maximumDepositAmount(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
+            var r0 = getDataViewMemory0().getBigInt64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            return (BigInt.asUintN(64, r0) | (r2 << BigInt(64)));
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -2361,22 +3326,34 @@ export class PoolInfo {
         }
     }
     /**
-     * @returns {string}
+     * @returns {bigint}
      */
     get minimumDepositAmount() {
-        let deferred1_0;
-        let deferred1_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.poolinfo_minimumDepositAmount(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
+            var r0 = getDataViewMemory0().getBigInt64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            return (BigInt.asUintN(64, r0) | (BigInt.asUintN(64, r2) << BigInt(64)));
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Sum of the values of the pool's unspent notes, in token base units
+     * (`bigint` in JS), or `undefined` for a pool that does not keep it.
+     * @returns {bigint | undefined}
+     */
+    get notesTotal() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-32);
+            wasm.poolinfo_notesTotal(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            var r4 = getDataViewMemory0().getBigInt64(retptr + 8 * 2, true);
+            return r0 === 0 ? undefined : (BigInt.asUintN(64, r2) | (BigInt.asUintN(64, r4) << BigInt(64)));
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(32);
         }
     }
     /**
@@ -2545,23 +3522,18 @@ export class PortfolioBalance {
         wasm.__wbg_portfoliobalance_free(ptr, 0);
     }
     /**
-     * Stroops as a decimal string.
-     * @returns {string}
+     * Amount in token base units (`bigint` in JS).
+     * @returns {bigint}
      */
     get amount() {
-        let deferred1_0;
-        let deferred1_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.portfoliobalance_amount(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
+            var r0 = getDataViewMemory0().getBigInt64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            return (BigInt.asUintN(64, r0) | (BigInt.asUintN(64, r2) << BigInt(64)));
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -2569,6 +3541,29 @@ export class PortfolioBalance {
      */
     get noteCount() {
         const ret = wasm.portfoliobalance_noteCount(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Unspent amount of the pending notes, left out of `amount` until a sync
+     * checks them (`bigint` in JS).
+     * @returns {bigint}
+     */
+    get pendingAmount() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.portfoliobalance_pendingAmount(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getBigInt64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            return (BigInt.asUintN(64, r0) | (BigInt.asUintN(64, r2) << BigInt(64)));
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @returns {number}
+     */
+    get pendingNoteCount() {
+        const ret = wasm.portfoliobalance_pendingNoteCount(this.__wbg_ptr);
         return ret >>> 0;
     }
     /**
@@ -2652,22 +3647,8 @@ export class PrivatePool {
         wasm.__wbg_privatepool_free(ptr, 0);
     }
     /**
-     * Open an admin audit cursor for this pool.
-     *
-     * `globalViewPrivateKeyHex` is the admin authority scalar as a
-     * `0x`-prefixed field hex string. Requires a pool-gvk deployment with
-     * GVK enabled.
-     * @param {string} global_view_private_key_hex
-     * @returns {Promise<GvkAudit>}
-     */
-    audit(global_view_private_key_hex) {
-        const ptr0 = passStringToWasm0(global_view_private_key_hex, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.privatepool_audit(this.__wbg_ptr, ptr0, len0);
-        return takeObject(ret);
-    }
-    /**
-     * Balance in stroops (`bigint` in JS).
+     * Balance in token base units (`bigint` in JS), from checked notes only;
+     * see `pendingBalance`.
      * @returns {Promise<bigint>}
      */
     balance() {
@@ -2675,7 +3656,26 @@ export class PrivatePool {
         return takeObject(ret);
     }
     /**
-     * Deposit tokens. `amount` is stroops (`bigint` in JS).
+     * Refuses a deposit of `amount` token base units (`bigint` in JS) that the
+     * pool would refuse, without building it.
+     * @param {bigint} amount
+     * @returns {Promise<void>}
+     */
+    checkDeposit(amount) {
+        const ret = wasm.privatepool_checkDeposit(this.__wbg_ptr, amount, amount >> BigInt(64));
+        return takeObject(ret);
+    }
+    /**
+     * Refuses a `transact` config the pool would refuse, without building it.
+     * @param {any} config
+     * @returns {Promise<void>}
+     */
+    checkTransact(config) {
+        const ret = wasm.privatepool_checkTransact(this.__wbg_ptr, addHeapObject(config));
+        return takeObject(ret);
+    }
+    /**
+     * Deposit tokens. `amount` is in token base units (`bigint` in JS).
      * @param {bigint} amount
      * @returns {Promise<PoolExecuteResult>}
      */
@@ -2697,8 +3697,8 @@ export class PrivatePool {
         return takeObject(ret);
     }
     /**
-     * Estimate how many on-chain transactions a spend of `amount` stroops
-     * would require, and the pool fees they pay.
+     * Estimate how many on-chain transactions a spend of `amount` token base
+     * units would require, and the pool fees they pay.
      * @param {bigint} amount
      * @returns {Promise<PoolEstimate>}
      */
@@ -2707,7 +3707,8 @@ export class PrivatePool {
         return takeObject(ret);
     }
     /**
-     * Fee the pool charges on every transaction, in stroops (`bigint` in JS).
+     * Fee the pool charges on every transaction, in token base units (`bigint`
+     * in JS).
      * @returns {Promise<bigint>}
      */
     fee() {
@@ -2716,7 +3717,7 @@ export class PrivatePool {
     }
     /**
      * Most one spend can send after paying the pool fee on every step, in
-     * stroops (`bigint` in JS).
+     * token base units (`bigint` in JS).
      * @returns {Promise<bigint>}
      */
     maxSpend() {
@@ -2729,6 +3730,23 @@ export class PrivatePool {
      */
     notes() {
         const ret = wasm.privatepool_notes(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Unspent amount of the pending notes, which `balance` leaves out until a
+     * sync checks them against the pool's event chain (`bigint` in JS).
+     * @returns {Promise<bigint>}
+     */
+    pendingBalance() {
+        const ret = wasm.privatepool_pendingBalance(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Pool state read from the chain: fee, deposit limits, and pause flag.
+     * @returns {Promise<PoolInfo>}
+     */
+    poolInfo() {
+        const ret = wasm.privatepool_poolInfo(this.__wbg_ptr);
         return takeObject(ret);
     }
     /**
@@ -2804,6 +3822,9 @@ if (Symbol.dispose) PrivatePool.prototype[Symbol.dispose] = PrivatePool.prototyp
 
 /**
  * Prover worker bridge — main-thread ↔ worker I/O for Groth16 proving.
+ *
+ * Every fork shares the worker, so a fallback to the serial worker applies to
+ * all of them.
  */
 export class ProverBridge {
     static __wrap(ptr) {
@@ -2836,6 +3857,54 @@ export class ProverBridge {
         return takeObject(ret);
     }
     /**
+     * Sizes and starts a threaded prover worker's thread pool, which clamps
+     * the size to `1..=hardwareConcurrency`, and resolves to the number of
+     * threads proofs will run on (1 if the pool did not start). Rejects on
+     * the serial worker and after the first proof.
+     * @param {number} threads
+     * @returns {Promise<number>}
+     */
+    configureThreads(threads) {
+        const ret = wasm.proverbridge_configureThreads(this.__wbg_ptr, threads);
+        return takeObject(ret);
+    }
+    /**
+     * Replace this (threaded) worker with the serial worker at `worker_url`,
+     * configured with these circuits, once a request to it times out. A pool
+     * thread that traps leaves its proof waiting forever; without this, every
+     * later proof would wait out its timeout too.
+     * @param {string} worker_url
+     * @param {string} circuits_base_url
+     * @param {string} lock_json
+     */
+    fallBackToSerialOnTimeout(worker_url, circuits_base_url, lock_json) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(worker_url, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(circuits_base_url, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passStringToWasm0(lock_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len2 = WASM_VECTOR_LEN;
+            wasm.proverbridge_fallBackToSerialOnTimeout(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Whether a timeout replaced this worker with the serial one.
+     * @returns {boolean}
+     */
+    fellBackToSerial() {
+        const ret = wasm.proverbridge_fellBackToSerial(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * New handle to the same prover worker.
      * @returns {ProverBridge}
      */
@@ -2848,6 +3917,19 @@ export class ProverBridge {
      */
     ping() {
         const ret = wasm.proverbridge_ping(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * Decompress the proving keys of `stems` into the shared cache, one
+     * circuit at a time. A failed circuit does not stop the others; the error
+     * names every circuit that failed and why.
+     * @param {string[]} stems
+     * @returns {Promise<void>}
+     */
+    prepareCircuits(stems) {
+        const ptr0 = passArrayJsValueToWasm0(stems, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.proverbridge_prepareCircuits(this.__wbg_ptr, ptr0, len0);
         return takeObject(ret);
     }
     /**
@@ -3179,6 +4261,56 @@ export class StorageHandle {
 if (Symbol.dispose) StorageHandle.prototype[Symbol.dispose] = StorageHandle.prototype.free;
 
 /**
+ * An admin call, simulated and ready for its source's signers.
+ */
+export class UnsignedOperatorCall {
+    static __wrap(ptr) {
+        const obj = Object.create(UnsignedOperatorCall.prototype);
+        obj.__wbg_ptr = ptr;
+        UnsignedOperatorCallFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        UnsignedOperatorCallFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_unsignedoperatorcall_free(ptr, 0);
+    }
+    /**
+     * @returns {OperatorCall}
+     */
+    get call() {
+        const ret = wasm.unsignedoperatorcall_call(this.__wbg_ptr);
+        return OperatorCall.__wrap(ret);
+    }
+    /**
+     * Base64 `TransactionEnvelope` without signatures.
+     * @returns {string}
+     */
+    get envelopeXdr() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.unsignedoperatorcall_envelopeXdr(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
+        }
+    }
+}
+if (Symbol.dispose) UnsignedOperatorCall.prototype[Symbol.dispose] = UnsignedOperatorCall.prototype.free;
+
+/**
  * Compact note view returned by [`crate::Account::user_notes`] and
  * [`crate::PrivatePool::notes`].
  */
@@ -3200,23 +4332,18 @@ export class UserNoteSummary {
         wasm.__wbg_usernotesummary_free(ptr, 0);
     }
     /**
-     * Stroops as a decimal string.
-     * @returns {string}
+     * Amount in token base units (`bigint` in JS).
+     * @returns {bigint}
      */
     get amount() {
-        let deferred1_0;
-        let deferred1_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.usernotesummary_amount(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
+            var r0 = getDataViewMemory0().getBigInt64(retptr + 8 * 0, true);
+            var r2 = getDataViewMemory0().getBigInt64(retptr + 8 * 1, true);
+            return (BigInt.asUintN(64, r0) | (BigInt.asUintN(64, r2) << BigInt(64)));
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -3260,6 +4387,15 @@ export class UserNoteSummary {
     get leafIndex() {
         const ret = wasm.usernotesummary_leafIndex(this.__wbg_ptr);
         return ret >>> 0;
+    }
+    /**
+     * Whether the note waits for a sync to check it against its pool's event
+     * chain. Pending notes count toward no balance and cannot be spent.
+     * @returns {boolean}
+     */
+    get pending() {
+        const ret = wasm.usernotesummary_pending(this.__wbg_ptr);
+        return ret !== 0;
     }
     /**
      * @returns {string}
@@ -3449,7 +4585,7 @@ export class VerifyDisclosureOptions {
 if (Symbol.dispose) VerifyDisclosureOptions.prototype[Symbol.dispose] = VerifyDisclosureOptions.prototype.free;
 
 /**
- * Wallet adapter invoked from WASM (`FreighterSigner` or any object with the
+ * Wallet adapter invoked from WASM (`VarialSigner` or any object with the
  * three sign methods).
  */
 export class WalletSigner {
@@ -3518,6 +4654,24 @@ export function bootnodeRequired(rpc_url, storage, contract_config) {
 }
 
 /**
+ * Circuits of the deployment's enabled pools and of key registration whose
+ * proving keys are not yet decompressed in the cache. Runs on the page, so
+ * `prepareProvers` starts no worker when there is nothing to do.
+ * @param {any} contract_config
+ * @param {string} circuits_base_url
+ * @param {string} circuit_lock
+ * @returns {Promise<string[]>}
+ */
+export function circuitsToPrepare(contract_config, circuits_base_url, circuit_lock) {
+    const ptr0 = passStringToWasm0(circuits_base_url, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(circuit_lock, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.circuitsToPrepare(addHeapObject(contract_config), ptr0, len0, ptr1, len1);
+    return takeObject(ret);
+}
+
+/**
  * Configure the SDK telemetry settings (log level, sink targets, buffer sizes,
  * etc.).
  *
@@ -3561,41 +4715,6 @@ export function configureTelemetry(config) {
 export function debugLogsEnabled() {
     const ret = wasm.debugLogsEnabled();
     return ret !== 0;
-}
-
-/**
- * Derive the ASP membership tree leaf from explicit public inputs.
- * @param {string} note_public_key
- * @param {string} membership_blinding
- * @returns {string}
- */
-export function deriveAspUserLeaf(note_public_key, membership_blinding) {
-    let deferred4_0;
-    let deferred4_1;
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(note_public_key, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        const ptr1 = passStringToWasm0(membership_blinding, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len1 = WASM_VECTOR_LEN;
-        wasm.deriveAspUserLeaf(retptr, ptr0, len0, ptr1, len1);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-        var ptr3 = r0;
-        var len3 = r1;
-        if (r3) {
-            ptr3 = 0; len3 = 0;
-            throw takeObject(r2);
-        }
-        deferred4_0 = ptr3;
-        deferred4_1 = len3;
-        return getStringFromWasm0(ptr3, len3);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        wasm.__wbindgen_export4(deferred4_0, deferred4_1, 1);
-    }
 }
 
 /**
@@ -3831,6 +4950,10 @@ function __wbg_get_imports() {
             const ret = Account.__wrap(arg0);
             return addHeapObject(ret);
         },
+        __wbg_adminstate_new: function(arg0) {
+            const ret = AdminState.__wrap(arg0);
+            return addHeapObject(ret);
+        },
         __wbg_append_8e87c13f0f08f8cd: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
             getObject(arg0).append(getStringFromWasm0(arg1, arg2), getStringFromWasm0(arg3, arg4));
         }, arguments); },
@@ -3842,6 +4965,14 @@ function __wbg_get_imports() {
             const ret = getObject(arg0).arrayBuffer();
             return addHeapObject(ret);
         }, arguments); },
+        __wbg_aspmembership_new: function(arg0) {
+            const ret = AspMembership.__wrap(arg0);
+            return addHeapObject(ret);
+        },
+        __wbg_aspnonmembership_new: function(arg0) {
+            const ret = AspNonMembership.__wrap(arg0);
+            return addHeapObject(ret);
+        },
         __wbg_buffer_60eec204070b2802: function(arg0) {
             const ret = getObject(arg0).buffer;
             return addHeapObject(ret);
@@ -4032,10 +5163,40 @@ function __wbg_get_imports() {
             const ret = result;
             return ret;
         },
+        __wbg_instanceof_CacheStorage_ae827998b21b4dce: function(arg0) {
+            let result;
+            try {
+                result = getObject(arg0) instanceof CacheStorage;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_Cache_d7ffbd74a7bd0b10: function(arg0) {
+            let result;
+            try {
+                result = getObject(arg0) instanceof Cache;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
         __wbg_instanceof_Error_fe6fa771c78ee4cf: function(arg0) {
             let result;
             try {
                 result = getObject(arg0) instanceof Error;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_EventTarget_d065be2a8df26e43: function(arg0) {
+            let result;
+            try {
+                result = getObject(arg0) instanceof EventTarget;
             } catch (_) {
                 result = false;
             }
@@ -4126,6 +5287,10 @@ function __wbg_get_imports() {
             const ret = getObject(arg0).location;
             return addHeapObject(ret);
         },
+        __wbg_match_53d8870476c786bc: function(arg0, arg1, arg2) {
+            const ret = getObject(arg0).match(getStringFromWasm0(arg1, arg2));
+            return addHeapObject(ret);
+        },
         __wbg_message_1cbc5bc03dcf1dee: function(arg0) {
             const ret = getObject(arg0).message;
             return addHeapObject(ret);
@@ -4158,6 +5323,10 @@ function __wbg_get_imports() {
             const ret = new Error();
             return addHeapObject(ret);
         },
+        __wbg_new_6f15a84f7dc5e4bf: function() { return handleError(function (arg0, arg1) {
+            const ret = new Event(getStringFromWasm0(arg0, arg1));
+            return addHeapObject(ret);
+        }, arguments); },
         __wbg_new_8d36e20aa758e411: function() {
             const ret = new Map();
             return addHeapObject(ret);
@@ -4166,6 +5335,10 @@ function __wbg_get_imports() {
             const ret = new Worker(getStringFromWasm0(arg0, arg1));
             return addHeapObject(ret);
         }, arguments); },
+        __wbg_new_a32a1ab6c6655abe: function(arg0, arg1) {
+            const ret = new Error(getStringFromWasm0(arg0, arg1));
+            return addHeapObject(ret);
+        },
         __wbg_new_baa0a0207935dd43: function() { return handleError(function () {
             const ret = new AbortController();
             return addHeapObject(ret);
@@ -4189,7 +5362,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_10514(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_11949(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -4236,8 +5409,24 @@ function __wbg_get_imports() {
             const ret = getObject(arg0).node;
             return addHeapObject(ret);
         },
+        __wbg_notekeyowner_new: function(arg0) {
+            const ret = NoteKeyOwner.__wrap(arg0);
+            return addHeapObject(ret);
+        },
+        __wbg_notekeyownerlookup_new: function(arg0) {
+            const ret = NoteKeyOwnerLookup.__wrap(arg0);
+            return addHeapObject(ret);
+        },
+        __wbg_now_d1fb6650485d7f3e: function() {
+            const ret = Date.now();
+            return ret;
+        },
         __wbg_of_1a3f47170341cefe: function(arg0) {
             const ret = Array.of(getObject(arg0));
+            return addHeapObject(ret);
+        },
+        __wbg_open_8fe61d6351de0fd7: function(arg0, arg1, arg2) {
+            const ret = getObject(arg0).open(getStringFromWasm0(arg1, arg2));
             return addHeapObject(ret);
         },
         __wbg_operationalfeeditem_new: function(arg0) {
@@ -4429,6 +5618,10 @@ function __wbg_get_imports() {
             const ret = getObject(arg0).toString();
             return addHeapObject(ret);
         },
+        __wbg_unsignedoperatorcall_new: function(arg0) {
+            const ret = UnsignedOperatorCall.__wrap(arg0);
+            return addHeapObject(ret);
+        },
         __wbg_url_f1948b0d7f881e02: function(arg0, arg1) {
             const ret = getObject(arg1).url;
             const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
@@ -4464,23 +5657,23 @@ function __wbg_get_imports() {
             console.warn(getObject(arg0));
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 1689, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_10512);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 1936, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_11947);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 14, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
-            const ret = makeClosure(arg0, arg1, __wasm_bindgen_func_elem_1845);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MessageEvent")], shim_idx: 18, ret: Unit, inner_ret: Some(Unit) }, mutable: false }) -> Externref`.
+            const ret = makeClosure(arg0, arg1, __wasm_bindgen_func_elem_2118);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 1122, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6720);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 1362, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7967);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000004: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 1681, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_10431);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 1928, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_11866);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000005: function(arg0) {
@@ -4488,46 +5681,58 @@ function __wbg_get_imports() {
             const ret = arg0;
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000006: function(arg0) {
+        __wbindgen_generic_0000000000000006: function(arg0, arg1) {
+            // Cast intrinsic for `I128 -> Externref`.
+            const ret = (BigInt.asUintN(64, arg0) | (arg1 << BigInt(64)));
+            return addHeapObject(ret);
+        },
+        __wbindgen_generic_0000000000000007: function(arg0) {
             // Cast intrinsic for `I64 -> Externref`.
             const ret = arg0;
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000007: function(arg0, arg1) {
+        __wbindgen_generic_0000000000000008: function(arg0, arg1) {
             // Cast intrinsic for `Ref(Slice(U8)) -> NamedExternref("Uint8Array")`.
             const ret = getArrayU8FromWasm0(arg0, arg1);
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000008: function(arg0, arg1) {
+        __wbindgen_generic_0000000000000009: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000009: function(arg0, arg1) {
+        __wbindgen_generic_000000000000000a: function(arg0, arg1) {
             // Cast intrinsic for `U128 -> Externref`.
             const ret = (BigInt.asUintN(64, arg0) | (BigInt.asUintN(64, arg1) << BigInt(64)));
             return addHeapObject(ret);
         },
-        __wbindgen_generic_000000000000000a: function(arg0) {
+        __wbindgen_generic_000000000000000b: function(arg0) {
             // Cast intrinsic for `U64 -> Externref`.
             const ret = BigInt.asUintN(64, arg0);
             return addHeapObject(ret);
         },
-        __wbindgen_generic_000000000000000b: function(arg0, arg1) {
+        __wbindgen_generic_000000000000000c: function(arg0, arg1) {
+            var v0 = getArrayJsValueFromWasm0(arg0, arg1);
+            wasm.__wbindgen_export4(arg0, arg1 * 4, 4);
+            // Cast intrinsic for `Vector(NamedExternref("string")) -> Externref`.
+            const ret = v0;
+            return addHeapObject(ret);
+        },
+        __wbindgen_generic_000000000000000d: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1);
             wasm.__wbindgen_export4(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(RustStruct { name: "OperationalFeedItem", unique_crate_identifier: "stellar-private-payments-web-61c991257f0875e6" }) -> Externref`.
             const ret = v0;
             return addHeapObject(ret);
         },
-        __wbindgen_generic_000000000000000c: function(arg0, arg1) {
+        __wbindgen_generic_000000000000000e: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1);
             wasm.__wbindgen_export4(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(RustStruct { name: "PortfolioBalance", unique_crate_identifier: "stellar-private-payments-web-61c991257f0875e6" }) -> Externref`.
             const ret = v0;
             return addHeapObject(ret);
         },
-        __wbindgen_generic_000000000000000d: function(arg0, arg1) {
+        __wbindgen_generic_000000000000000f: function(arg0, arg1) {
             var v0 = getArrayJsValueFromWasm0(arg0, arg1);
             wasm.__wbindgen_export4(arg0, arg1 * 4, 4);
             // Cast intrinsic for `Vector(RustStruct { name: "UserNoteSummary", unique_crate_identifier: "stellar-private-payments-web-61c991257f0875e6" }) -> Externref`.
@@ -4548,26 +5753,26 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6720(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_6720(arg0, arg1);
+function __wasm_bindgen_func_elem_7967(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_7967(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_10431(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_10431(arg0, arg1);
+function __wasm_bindgen_func_elem_11866(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_11866(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_1845(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1845(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2118(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2118(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_10514(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_10514(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_11949(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_11949(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_10512(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_11947(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_10512(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_11947(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
@@ -4595,6 +5800,12 @@ const __wbindgen_enum_WorkerType = ["classic", "module"];
 const AccountFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_account_free(ptr, 1));
+const AdminStateFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_adminstate_free(ptr, 1));
+const AllowlistOperatorFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_allowlistoperator_free(ptr, 1));
 const AspMembershipFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_aspmembership_free(ptr, 1));
@@ -4607,6 +5818,9 @@ const AssetDescriptorFinalization = (typeof FinalizationRegistry === 'undefined'
 const BabyJubJubPointFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_babyjubjubpoint_free(ptr, 1));
+const BlocklistOperatorFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_blocklistoperator_free(ptr, 1));
 const ClientFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_client_free(ptr, 1));
@@ -4640,9 +5854,24 @@ const GlobalViewKeyCiphertextFinalization = (typeof FinalizationRegistry === 'un
 const GvkAuditFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_gvkaudit_free(ptr, 1));
+const GvkAuthorityFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_gvkauthority_free(ptr, 1));
+const NoteKeyOwnerFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_notekeyowner_free(ptr, 1));
+const NoteKeyOwnerLookupFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_notekeyownerlookup_free(ptr, 1));
 const OperationalFeedItemFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_operationalfeeditem_free(ptr, 1));
+const OperatorCallFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_operatorcall_free(ptr, 1));
+const PoolAdminFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_pooladmin_free(ptr, 1));
 const PoolConfigEntryFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_poolconfigentry_free(ptr, 1));
@@ -4688,6 +5917,9 @@ const StorageFinalization = (typeof FinalizationRegistry === 'undefined')
 const StorageHandleFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_storagehandle_free(ptr, 1));
+const UnsignedOperatorCallFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_unsignedoperatorcall_free(ptr, 1));
 const UserNoteSummaryFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_usernotesummary_free(ptr, 1));
