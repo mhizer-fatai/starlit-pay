@@ -12,7 +12,9 @@ test("the last balance comes back on this device without unlocking, stored encry
   const key = await newKey();
   await writeCachedBalance("u1", { xlm: 6308.64, usdc: 298.97 }, async () => key);
   expect(await readCachedBalance("u1", async () => key)).toEqual({ xlm: 6308.64, usdc: 298.97 });
-  const stored = store.get("starlit_balance_u1")!;
+  // Keyed by the pools as well as the user: a new deployment never shows an old balance.
+  const [name, stored] = [...store.entries()].find(([k]) => k.startsWith("starlit_balance_") && k.endsWith("_u1"))!;
+  expect(name).not.toBe("starlit_balance_u1");
   expect(stored).not.toContain("6308");
   expect(stored).not.toContain("298");
 });

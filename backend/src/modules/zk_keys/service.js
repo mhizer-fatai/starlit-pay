@@ -6,6 +6,9 @@ import { HttpError } from "../../http/errors.js";
 // their own Stellar key; anyone paying them gets the signature too, so the
 // sender's app can check it rather than trusting this server.
 
+/** An X-Wing (post-quantum) encryption key is 1216 bytes: 2432 hex characters after "0x". */
+const ENCRYPTION_KEY_HEX = 1216 * 2;
+
 /** What the owner signs (SEP-53). The app builds the same text to sign and to verify. */
 export function zkKeysMessage(noteKey, encryptionKey) {
   return `Starlit Pay private keys\nnote: ${noteKey.toLowerCase()}\nencryption: ${encryptionKey.toLowerCase()}`;
@@ -46,7 +49,11 @@ export function createZkKeysService({ repository, now = () => new Date() }) {
     async lookup(username) {
       const user = await repository.findByUsername(username);
       if (!user) throw new HttpError(404, "User not found");
-      if (!user.zk_note_key) throw new HttpError(404, "This user can't receive private payments yet.", "NO_ZK_KEYS");
+      // Keys from before post-quantum notes (a 32-byte encryption key) can't
+      // receive in the current pools: they count as not set up until the
+      // user next unlocks, which publishes their X-Wing keys.
+      const current = user.zk_note_key && user.zk_encryption_key?.length === 2 + ENCRYPTION_KEY_HEX;
+      if (!current) throw new HttpError(404, "This user can't receive private payments yet.", "NO_ZK_KEYS");
       return {
         username: user.username,
         stellarAddress: signerOf(user),

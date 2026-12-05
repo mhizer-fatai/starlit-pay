@@ -6,6 +6,8 @@
 // the key can't be copied out. The "starlit" prefix means sign-out wipes the
 // stored balance (clearSession).
 
+import deploymentJson from "./spp/deployment.testnet.json";
+
 export interface CachedBalance {
   xlm: number;
   usdc: number;
@@ -13,7 +15,10 @@ export interface CachedBalance {
 
 type KeySource = () => Promise<CryptoKey | null>;
 
-const storageKey = (userId: string) => `starlit_balance_${userId}`;
+// Keyed by the pools too: after an upgrade to new pools, the old balance is
+// never shown as if it were current.
+const POOLS_ID = deploymentJson.pools[0].poolContractId.slice(0, 12);
+const storageKey = (userId: string) => `starlit_balance_${POOLS_ID}_${userId}`;
 const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 

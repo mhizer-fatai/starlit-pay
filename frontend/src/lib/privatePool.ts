@@ -65,10 +65,31 @@ function loadSdk(): Promise<SppModule> {
  * Each wallet gets its own encrypted database folder, so two Starlit accounts
  * on one device don't collide. The SDK wants a UUID-shaped suffix.
  */
-export async function storageDirectory(ownerAddress: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`starlit:zk:${ownerAddress}`)));
+export async function storageDirectory(ownerAddress: string, deploymentId: string = DEPLOYMENT_ID): Promise<string> {
+  return folderName(deploymentId ? `starlit:zk:${deploymentId}:${ownerAddress}` : `starlit:zk:${ownerAddress}`);
+}
+
+/**
+ * Names the database after the pools too: a new deployment (new pools, and an
+ * SDK whose database format may differ) starts every device on a fresh one.
+ */
+const DEPLOYMENT_ID = deployment.pools[0].poolContractId;
+
+async function folderName(seed: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(seed)));
   const hex = Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
   return `.opfs-sahpool-encrypted-${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Deletes this wallet's database from before the current pools (best effort: it only frees space). */
+async function removeOldDatabase(ownerAddress: string): Promise<void> {
+  try {
+    const root = await navigator.storage?.getDirectory?.();
+    if (!root) return;
+    await root.removeEntry(await storageDirectory(ownerAddress, ""), { recursive: true });
+  } catch {
+    /* not there, or in use by another tab: nothing to free */
+  }
 }
 
 export interface PrivateSession {
@@ -126,6 +147,7 @@ export function openPrivateSession(stellarSecretKey: string, options: SessionOpt
     const keyProvider = () => key.slice();
 
     const directory = await storageDirectory(owner.publicKey());
+    void removeOldDatabase(owner.publicKey());
     let storage: Spp.Storage;
     try {
       storage = await spp.Storage.open({ keyProvider, directory, createNew: false });

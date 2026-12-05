@@ -10,7 +10,7 @@ export const ZK_HISTORY_STATE = "zk_history";
 const WINDOW = 2000;
 const PAGE = 1000;
 
-export function createZkHistoryIngest({ rpcCall, repository, state, contracts, startLedger, logger }) {
+export function createZkHistoryIngest({ rpcCall, repository, state, contracts, startLedger, logger, stateKey = ZK_HISTORY_STATE }) {
   const filters = [{ type: "contract", contractIds: contracts, topics: [["**"]] }];
   let running = false;
 
@@ -19,7 +19,7 @@ export function createZkHistoryIngest({ rpcCall, repository, state, contracts, s
     running = true;
     try {
       const { sequence: latest } = await rpcCall("getLatestLedger", {});
-      const saved = (await state.get(ZK_HISTORY_STATE)) ?? {};
+      const saved = (await state.get(stateKey)) ?? {};
       let from = saved.nextLedger ?? startLedger;
       let oldestLedger = saved.oldestLedger ?? 0;
 
@@ -38,9 +38,9 @@ export function createZkHistoryIngest({ rpcCall, repository, state, contracts, s
         oldestLedger = page.oldestLedger || oldestLedger;
         // A full page may stop mid-window: re-read from its last ledger (upserts are idempotent).
         from = page.events.length >= PAGE ? Math.max(page.events.at(-1).ledger, from + 1) : endLedger;
-        await state.set(ZK_HISTORY_STATE, { ...saved, nextLedger: from, oldestLedger });
+        await state.set(stateKey, { ...saved, nextLedger: from, oldestLedger });
       }
-      await state.set(ZK_HISTORY_STATE, { nextLedger: from, oldestLedger, tip: latest, ready: true });
+      await state.set(stateKey, { nextLedger: from, oldestLedger, tip: latest, ready: true });
     } catch (err) {
       logger.error("ZK history ingest failed; retrying from the saved position:", err);
     } finally {

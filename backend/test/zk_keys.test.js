@@ -6,7 +6,8 @@ import { publishKeysRequest } from "../src/modules/zk_keys/routes.js";
 
 const wallet = S.Keypair.random();
 const noteKey = `0x${"ab".repeat(32)}`;
-const encryptionKey = `0x${"cd".repeat(32)}`;
+// An X-Wing (post-quantum) public key: 1216 bytes.
+const encryptionKey = `0x${"cd".repeat(1216)}`;
 const signed = (kp = wallet, note = noteKey, enc = encryptionKey) => ({
   noteKey: note,
   encryptionKey: enc,
@@ -45,7 +46,7 @@ test("a user publishes keys signed by their wallet; senders get them with the si
 test("keys signed by any other key are refused (a stolen session can't swap them)", async () => {
   const service = createZkKeysService({ repository: memoryRepo([alice()]) });
   await rejects(service.publish("a", signed(S.Keypair.random())), 403);
-  const tampered = { ...signed(), encryptionKey: `0x${"ee".repeat(32)}` };
+  const tampered = { ...signed(), encryptionKey: `0x${"ee".repeat(1216)}` };
   await rejects(service.publish("a", tampered), 403);
 });
 
@@ -70,8 +71,15 @@ test("the signed text matches the app's, byte for byte (see frontend zkSigner.te
   assert.equal(zkKeysMessage(`0x${"AB".repeat(32)}`, `0x${"cd".repeat(32)}`), `Starlit Pay private keys\nnote: 0x${"ab".repeat(32)}\nencryption: 0x${"cd".repeat(32)}`);
 });
 
-test("request shape: 0x-prefixed 32-byte keys and a 64-byte base64 signature", () => {
+test("request shape: a 32-byte note key, a 1216-byte X-Wing encryption key and a 64-byte base64 signature", () => {
   assert.ok(publishKeysRequest.safeParse(signed()).success);
+  assert.ok(!publishKeysRequest.safeParse({ ...signed(), encryptionKey: `0x${"cd".repeat(32)}` }).success, "an old 32-byte key is refused");
   assert.ok(!publishKeysRequest.safeParse({ ...signed(), noteKey: "ab".repeat(32) }).success);
   assert.ok(!publishKeysRequest.safeParse({ ...signed(), signature: "abc" }).success);
+});
+
+test("keys from before post-quantum notes count as not set up, so payers get a clear message", async () => {
+  const old = { username: "ada", zk_note_key: noteKey, zk_encryption_key: `0x${"cd".repeat(32)}`, zk_keys_signature: "x", stellar_address: wallet.publicKey() };
+  const service = createZkKeysService({ repository: { findByUsername: async () => old } });
+  await assert.rejects(service.lookup("ada"), (err) => err.status === 404 && err.code === "NO_ZK_KEYS");
 });

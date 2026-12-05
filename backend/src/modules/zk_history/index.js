@@ -22,6 +22,10 @@ const START_LEDGER = Number(process.env.ZK_HISTORY_START_LEDGER || 5561537);
 const CUTOFF_LEDGERS = Number(process.env.ZK_HISTORY_CUTOFF_LEDGERS || (5 * 24 * 60 * 60) / 5);
 const POLL_INTERVAL_MS = 15_000;
 
+// One saved position per deployment: new pools start archiving from their own
+// deployment ledger instead of carrying on from the old pools' position.
+const STATE_KEY = `${ZK_HISTORY_STATE}:${contracts[0]}`;
+
 const rpcCall = createRpcCall(RPC_URL);
 const state = createDaemonState(supabase);
 const repository = createZkHistoryRepository(supabase);
@@ -30,7 +34,7 @@ const handle = createZkHistoryRpc({
   repository,
   contracts,
   minDeploymentLedger: START_LEDGER,
-  state: async () => (await state.get(ZK_HISTORY_STATE)) ?? {},
+  state: async () => (await state.get(STATE_KEY)) ?? {},
   cutoffLedgers: CUTOFF_LEDGERS,
   upstreamLatestLedger: () => rpcCall("getLatestLedger", {}),
 });
@@ -46,7 +50,7 @@ zkHistoryRouter.post(
 
 export function startZkHistory() {
   logger.info("ZK history archive started.");
-  const ingest = createZkHistoryIngest({ rpcCall, repository, state, contracts, startLedger: START_LEDGER, logger });
+  const ingest = createZkHistoryIngest({ rpcCall, repository, state, contracts, startLedger: START_LEDGER, logger, stateKey: STATE_KEY });
   ingest();
   setInterval(ingest, POLL_INTERVAL_MS);
 }

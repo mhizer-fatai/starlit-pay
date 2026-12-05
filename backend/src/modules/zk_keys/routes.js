@@ -3,10 +3,16 @@ import { z } from "zod";
 import { asyncHandler, HttpError } from "../../http/errors.js";
 import { validateBody } from "../../http/validate.js";
 
-const fieldKey = z.string().regex(/^0x[0-9a-fA-F]{64}$/, "expected 0x and 32 bytes of hex");
+// The note key is a BN254 field element (32 bytes). The encryption key is an
+// X-Wing (ML-KEM-768 + X25519) post-quantum public key: 1216 bytes.
+export const ENCRYPTION_KEY_BYTES = 1216;
+const noteKey = z.string().regex(/^0x[0-9a-fA-F]{64}$/, "expected 0x and 32 bytes of hex");
+const encryptionKey = z
+  .string()
+  .regex(/^0x[0-9a-fA-F]{2432}$/, "expected 0x and 1216 bytes of hex (an X-Wing public key)");
 export const publishKeysRequest = z.object({
-  noteKey: fieldKey,
-  encryptionKey: fieldKey,
+  noteKey,
+  encryptionKey,
   signature: z.string().regex(/^[A-Za-z0-9+/]{86}==$/, "expected a base64 ed25519 signature"),
 });
 
