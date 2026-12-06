@@ -366,8 +366,7 @@ function DashboardPage() {
               </div>
               {showUpgradeNotice && (
                 <div className="wallet-caption" role="note">
-                  Starlit Pay now protects every private payment with post-quantum encryption. Test balances from before the upgrade were
-                  retired: use the Faucet to get new test funds.{" "}
+                  Test balances from before the upgrade were retired: use the Faucet to get new test funds.{" "}
                   <Button type="button" variant="secondary" size="sm" onClick={dismissUpgradeNotice}>
                     Got it
                   </Button>
