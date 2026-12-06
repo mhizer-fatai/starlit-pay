@@ -24,7 +24,7 @@ const POLL_INTERVAL_MS = 15_000;
 
 // One saved position per deployment: new pools start archiving from their own
 // deployment ledger instead of carrying on from the old pools' position.
-const STATE_KEY = `${ZK_HISTORY_STATE}:${contracts[0]}`;
+export const STATE_KEY = `${ZK_HISTORY_STATE}:${contracts[0]}`;
 
 const rpcCall = createRpcCall(RPC_URL);
 const state = createDaemonState(supabase);

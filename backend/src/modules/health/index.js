@@ -6,6 +6,7 @@ import { logger } from "../../http/logger.js";
 import { metrics } from "../../http/metrics.js";
 import { getRelayerMonitorStatus } from "../../relayer_monitor.js";
 import { createDaemonState } from "../../daemon_state.js";
+import { STATE_KEY as ZK_HISTORY_STATE_KEY } from "../zk_history/index.js";
 import { createHealthService } from "./service.js";
 
 const backgroundJobs = process.env.BACKGROUND_JOBS !== "off";
@@ -52,7 +53,7 @@ const health = createHealthService({
     // The private pools' history archive, which new devices sync from.
     async history() {
       if (!backgroundJobs) return { status: "off" };
-      const [saved, latest] = await Promise.all([state.get("zk_history"), rpc.getLatestLedger()]);
+      const [saved, latest] = await Promise.all([state.get(ZK_HISTORY_STATE_KEY), rpc.getLatestLedger()]);
       const lagLedgers = saved?.nextLedger ? Math.max(0, latest.sequence - saved.nextLedger) : null;
       return { status: lagLedgers !== null && lagLedgers <= HISTORY_LAG_WARN_LEDGERS ? "ok" : "warn", lagLedgers };
     },
