@@ -10,6 +10,7 @@ import { friendlyAuthError, guessDeviceName, passkeysSupported } from "@/lib/pas
 import type { PublicPasskey } from "@/lib/vault/api";
 import { authApi, getEmailProof, passkeyFlows } from "@/lib/vault/client";
 import { loadSmartWallet, readWalletSigners } from "@/lib/smartWallet";
+import { connectActivePasskeysToWallet } from "@/lib/deviceSetup";
 
 /** Credential ids of the passkeys that control the user's public wallet (read on-chain). */
 async function walletPasskeyIds(): Promise<Set<string>> {
@@ -94,11 +95,16 @@ export function PasskeySettings() {
       const secrets = openSecrets();
       // With no passkey yet there is nothing to confirm with; the Google proof is used instead.
       if (passkeys.length > 0) await ensureFresh();
-      const { canUnlock } = await passkeyFlows.addPasskey(secrets, guessDeviceName(), { emailProof: await getEmailProof() });
+      const { passkey, canUnlock } = await passkeyFlows.addPasskey(secrets, guessDeviceName(), { emailProof: await getEmailProof() });
+      // Approved by another passkey it works now (and joins the public wallet);
+      // approved with only the PIN, it waits 24 hours.
+      const connected = passkey.pending ? 0 : await connectActivePasskeysToWallet().catch(() => 0);
       setNotice(
-        canUnlock
-          ? "Passkey added. It can unlock your wallet on this device."
-          : "Passkey added for sign-in. This device can't unlock the wallet with it, so you'll also use your PIN here."
+        passkey.pending
+          ? "Passkey added. Because you confirmed with your PIN rather than a passkey, it starts working in 24 hours, and we've emailed you. Changing your PIN cancels it."
+          : canUnlock
+            ? `Passkey added. It can unlock your wallet on this device${connected ? " and works for your public wallet" : ""}.`
+            : "Passkey added for sign-in. This device can't unlock the wallet with it, so you'll also use your PIN here."
       );
       await load();
     });

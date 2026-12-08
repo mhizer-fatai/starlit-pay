@@ -515,3 +515,77 @@ test("over HTTPS the cookies carry the __Host- / __Secure- prefixes", () => {
   assert.deepEqual(cookieNames({ secure: true, domain: ".starlitpay.xyz" }), { access: "__Secure-starlit_at", refresh: "__Secure-starlit_rt" });
   assert.deepEqual(cookieNames({ secure: false }), { access: "starlit_at", refresh: "starlit_rt" });
 });
+
+describe("how much a new passkey is trusted", () => {
+  // Ada's account with a vault, a passkey and a PIN.
+  async function accountWithPin() {
+    const enrolled = await enrolFirstPasskey();
+    const { client, passkey } = enrolled;
+    await client.post("/api/vault", { encryptedSeed: fakeWrap(), passkeyWrap: { passkeyId: passkey.id, wrappedDek: fakeWrap() } });
+    const begin = await client.post("/api/vault/pin/setup/begin", {});
+    const pinVerifier = b64u32();
+    await client.post("/api/vault/pin/setup/complete", { ticket: begin.body.ticket, pinVerifier, wrappedDek: fakeWrap() });
+    return { ...enrolled, pinVerifier };
+  }
+
+  async function addPasskey(client, authenticator = createSoftAuthenticator(), headers = {}) {
+    const opts = await client.post("/api/auth/passkey/register/options", {}, { headers });
+    assert.equal(opts.status, 200, JSON.stringify(opts.body));
+    const verify = await client.post("/api/auth/passkey/register/verify", {
+      challengeId: opts.body.challengeId,
+      response: authenticator.register(opts.body.options),
+      deviceName: "New laptop",
+      prfEnabled: true,
+    });
+    assert.equal(verify.status, 201, JSON.stringify(verify.body));
+    return { authenticator, passkey: verify.body.passkey };
+  }
+
+  test("approved by another passkey, a new one works straight away", async () => {
+    const { client, authenticator } = await accountWithPin();
+    await stepUp(client, authenticator); // e.g. the phone, via the browser's QR code
+    const added = await addPasskey(client);
+    assert.equal(added.passkey.pending, false);
+    assert.equal((await passkeyLogin(h.client(), added.authenticator)).status, 200);
+  });
+
+  test("approved with only the PIN, it waits 24 hours and can't sign in meanwhile", async () => {
+    const { pinVerifier } = await accountWithPin();
+    const laptop = h.client();
+    assert.equal((await laptop.post("/api/vault/pin/unlock", { pinVerifier }, { headers: EMAIL_PROOF })).status, 200);
+    const added = await addPasskey(laptop);
+    assert.equal(added.passkey.pending, true);
+    const early = await passkeyLogin(h.client(), added.authenticator);
+    assert.equal(early.status, 403);
+    assert.equal(early.body.code, "passkey_pending");
+
+    h.advance(24 * 60 * MIN + MIN);
+    assert.equal((await passkeyLogin(h.client(), added.authenticator)).status, 200, "active after the wait");
+  });
+
+  test("a new PIN cancels passkeys still waiting, so a stolen PIN can't leave one behind", async () => {
+    const { client, authenticator, pinVerifier } = await accountWithPin();
+    const thief = h.client();
+    await thief.post("/api/vault/pin/unlock", { pinVerifier }, { headers: EMAIL_PROOF });
+    const planted = await addPasskey(thief);
+    assert.equal(planted.passkey.pending, true);
+
+    // The owner notices the email and changes the PIN.
+    await stepUp(client, authenticator);
+    const begin = await client.post("/api/vault/pin/setup/begin", {});
+    assert.equal((await client.post("/api/vault/pin/setup/complete", { ticket: begin.body.ticket, pinVerifier: b64u32(), wrappedDek: fakeWrap() })).status, 200);
+
+    assert.ok(h.store.db.passkeys.get(planted.passkey.id).revoked_at, "the waiting passkey is cancelled");
+    h.advance(24 * 60 * MIN + MIN);
+    assert.notEqual((await passkeyLogin(h.client(), planted.authenticator)).status, 200, "and never becomes active");
+  });
+
+  test("a refreshed session isn't a passkey approval, even if it began with one", async () => {
+    const { client } = await accountWithPin();
+    h.advance(MIN);
+    await client.post("/api/auth/refresh");
+    // Still fresh (signed in a minute ago), but the refreshed token doesn't say which ceremony.
+    const added = await addPasskey(client);
+    assert.equal(added.passkey.pending, true);
+  });
+});

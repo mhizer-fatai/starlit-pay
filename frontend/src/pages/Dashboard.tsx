@@ -25,6 +25,7 @@ import { StatementModal } from "@/components/StatementModal";
 import { SmartWalletCard } from "@/components/SmartWalletCard";
 import { GoldenTickets } from "@/components/GoldenTickets";
 import { GettingStarted, isPrivatePayment } from "@/components/GettingStarted";
+import { DeviceSetupPrompt } from "@/components/DeviceSetupPrompt";
 import { TransferModal, type TransferDirection } from "@/components/TransferModal";
 import { AssetRow, WalletCardHeader, WalletTotal } from "@/components/WalletCard";
 import { usePrices } from "@/lib/prices";
@@ -321,6 +322,8 @@ function DashboardPage() {
             </Button>
           </div>
           </motion.div>
+
+          <DeviceSetupPrompt userId={userId} />
 
           <GettingStarted
             userId={userId}

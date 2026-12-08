@@ -159,16 +159,22 @@ describe("passkey flows against the real backend", () => {
     expect(err).toMatchObject({ status: 401, code: "pin_incorrect", attemptsRemaining: 4 });
   }, 60_000);
 
-  test("adding a second passkey lets it unlock the same wallet", async () => {
+  test("a second passkey added with only the PIN waits 24 hours, then unlocks the same wallet", async () => {
     const phone = createDevice(h.base);
     const signup = await phone.flows.signUp({ emailProof: EMAIL_PROOF, pin: PIN });
 
-    // Second device signs in with the PIN, re-confirms with a fresh ceremony, adds its own passkey.
-    const laptop = createDevice(h.base);
+    // Second device signs in with the PIN and adds its own passkey: no other passkey approved it.
+    const laptop = createDevice(h.base, { prfMode: "at-get-only" });
     const opened = await laptop.flows.unlockWithPin(PIN, EMAIL_PROOF);
     const added = await laptop.flows.addPasskey(opened.vault.secrets, "Laptop");
+    expect(added.passkey.pending).toBe(true);
+    // Its PRF output was read on the device itself, so it can unlock once the wait is over.
     expect(added.canUnlock).toBe(true);
 
+    const early = await createDevice(h.base, { authenticator: laptop.authenticator }).flows.unlockWithPasskey().catch((e) => e);
+    expect(early).toBeInstanceOf(AuthApiError);
+
+    h.advance(24 * 60 * 60 * 1000 + 60_000);
     const later = createDevice(h.base, { authenticator: laptop.authenticator });
     expect((await later.flows.unlockWithPasskey()).vault.keys).toEqual(signup.vault.keys);
     expect((await phone.api.listPasskeys()).passkeys).toHaveLength(2);

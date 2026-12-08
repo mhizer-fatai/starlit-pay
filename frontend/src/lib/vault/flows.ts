@@ -7,6 +7,7 @@ import {
   kekFromPin,
   kekFromPrf,
   stretchPin,
+  toB64u,
   VaultError,
   wipe,
   type VaultSecrets,
@@ -88,9 +89,21 @@ export function createPasskeyFlows({ api, ceremonies }: { api: AuthApi; ceremoni
 
     let prfOutput = created.prfOutput;
     if (!prfOutput && created.prfEnabled) {
-      const used = await stepUp(true);
-      // Only trust the output if the user picked the passkey just created.
-      prfOutput = used.credentialId === created.response.id ? used.prfOutput : null;
+      // Use the new passkey once, on this device only, to read its PRF output.
+      // No server sign-in: a passkey still in its 24-hour wait can't sign in,
+      // and the output comes from the authenticator, not the server.
+      const used = await ceremonies.get(
+        {
+          challenge: toB64u(crypto.getRandomValues(new Uint8Array(32))),
+          rpId: options.rp.id,
+          allowCredentials: [{ id: created.response.id, type: "public-key" }],
+          userVerification: "required",
+          timeout: options.timeout,
+        },
+        true
+      );
+      // Only trust the output if it came from the passkey just created.
+      prfOutput = used.response.id === created.response.id ? used.prfOutput : null;
     }
     return { passkey, user, prfOutput };
   }

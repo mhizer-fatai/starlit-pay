@@ -207,6 +207,11 @@ export function createMemoryStore({ now = () => Date.now(), users = [] } = {}) {
     async revokeSessionFamily(familyId) {
       for (const row of db.sessions.values()) if (row.family_id === familyId && !row.revoked_at) row.revoked_at = iso();
     },
+    async revokePendingPasskeys(userId, nowIso) {
+      for (const p of db.passkeys.values()) {
+        if (p.user_id === userId && !p.revoked_at && p.pending_until && p.pending_until > nowIso) p.revoked_at = nowIso;
+      }
+    },
     async revokeOtherSessions(userId, keepFamilyId) {
       for (const row of db.sessions.values()) {
         if (row.user_id === userId && row.family_id !== keepFamilyId && !row.revoked_at) row.revoked_at = iso();

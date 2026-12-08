@@ -218,6 +218,17 @@ export function createSupabaseStore(supabase) {
     async revokeSessionFamily(familyId) {
       check(await supabase.from("auth_sessions").update({ revoked_at: nowIso() }).eq("family_id", familyId).is("revoked_at", null));
     },
+    /** Cancels the user's passkeys that are still in their waiting period. */
+    async revokePendingPasskeys(userId, now) {
+      check(
+        await supabase
+          .from("passkeys")
+          .update({ revoked_at: now })
+          .eq("user_id", userId)
+          .is("revoked_at", null)
+          .gt("pending_until", now)
+      );
+    },
     /** Signs the user out everywhere except one session (the one making the change). */
     async revokeOtherSessions(userId, keepFamilyId) {
       let query = supabase.from("auth_sessions").update({ revoked_at: nowIso() }).eq("user_id", userId).is("revoked_at", null);

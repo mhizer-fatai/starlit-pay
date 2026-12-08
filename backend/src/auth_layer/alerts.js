@@ -1,16 +1,20 @@
 import nodemailer from "nodemailer";
 import { logger } from "../http/logger.js";
+import { createResendMailer } from "../modules/beta/mailer.js";
 
 // Security emails to the account owner. Best effort: a failed or unconfigured
-// mailer never blocks the action that triggered it. Uses the same SMTP_* env
-// vars as statement emails.
+// mailer never blocks the action that triggered it. Sent through SMTP when the
+// SMTP_* env vars are set, otherwise through Resend (RESEND_API_KEY, MAIL_FROM),
+// which also sends the beta emails.
 
 const MESSAGES = {
   passkey_added: (d) => ({
     subject: "A new passkey was added to your Starlit Pay account",
     text: `A passkey named "${d.deviceName || "Passkey"}" was added to your account.${
-      d.pending ? " Because it was added with your recovery code, it becomes active in 24 hours." : ""
-    }\n\nIf this wasn't you, sign in and remove it under Settings > Security, then contact support@starlitpay.xyz.`,
+      d.pending
+        ? " It was approved with your PIN or recovery code rather than another passkey, so it becomes active in 24 hours. Changing your PIN cancels it."
+        : ""
+    }\n\nIf this wasn't you, sign in and remove it under Settings > Security, change your PIN, then contact support@starlitpay.xyz.`,
   }),
   recovery_used: () => ({
     subject: "Your Starlit Pay recovery code was used",
@@ -40,19 +44,32 @@ export function createEmailAlerts(env = process.env) {
         })
       : null;
 
+  const resend = transport
+    ? null
+    : createResendMailer({ apiKey: env.RESEND_API_KEY, from: env.MAIL_FROM || "Starlit Pay <hello@starlitpay.xyz>", logger });
+
   return {
     async send(user, event, details = {}) {
       const build = MESSAGES[event];
-      if (!transport || !build || !user?.email) return;
+      if (!build || !user?.email) return;
       const { subject, text } = build(details);
-      try {
-        await transport.sendMail({ from: env.SMTP_FROM || SMTP_USER, to: user.email, subject, text });
-      } catch (err) {
-        logger.error(`[AUTH-ALERTS] Could not send ${event} email: ${err.message}`);
+      if (transport) {
+        try {
+          await transport.sendMail({ from: env.SMTP_FROM || SMTP_USER, to: user.email, subject, text });
+        } catch (err) {
+          logger.error(`[AUTH-ALERTS] Could not send ${event} email: ${err.message}`);
+        }
+        return;
+      }
+      if (resend?.enabled) {
+        const html = `<p style="font-family:sans-serif;white-space:pre-line">${escapeHtml(text)}</p>`;
+        await resend.send({ to: user.email, subject, text, html });
       }
     },
   };
 }
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** No-op alerts (tests, or when email is not configured). */
 export const noAlerts = { async send() {} };

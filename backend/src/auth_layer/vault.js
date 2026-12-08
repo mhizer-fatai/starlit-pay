@@ -148,8 +148,11 @@ export function registerVaultRoutes(router, { store, sessions, identity, setting
       serverShareEnc: seal(keys.serverShare, Buffer.from(data.k), `pin-share:${userId}`),
     });
     await store.upsertWrap(userId, "pin", null, wrappedDek);
-    // A new PIN: any other session (perhaps a stolen one) is signed out.
+    // A new PIN: any other session (perhaps a stolen one) is signed out, and
+    // passkeys still in their waiting period (perhaps added with a stolen PIN)
+    // are cancelled.
     await sessions.endOtherSessions(userId, req.session.sid);
+    await store.revokePendingPasskeys(userId, new Date(nowMs()).toISOString());
     res.json({ ok: true });
   });
 

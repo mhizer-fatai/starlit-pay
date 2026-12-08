@@ -129,9 +129,16 @@ export function registerPasskeyRoutes(router, { store, sessions, identity, setti
     const user = await store.findUserById(challenge.user_id);
     if (!user) return res.status(400).json({ error: "Account not found.", code: "challenge_invalid" });
 
+    // How much to trust it: a new passkey works straight away only when one of
+    // the user's passkeys approved it just now (on this device, or a phone via
+    // the browser's QR code), or when it is the account's first, made at sign-up
+    // before there is a wallet to protect. Approved by the PIN or the recovery
+    // code alone, it waits 24 hours, and the owner is emailed: a stolen PIN
+    // can't quietly become lasting passkey access.
     const current = sessions.authenticate(req)?.session;
-    const recoveryOnly =
-      current?.id === user.id && current.amr.includes("recovery") && !current.amr.some((m) => m === "passkey" || m === "pin");
+    const approvedByPasskey = current?.id === user.id && sessions.isFreshWithPasskey(current);
+    const signUp = (await activePasskeys(user.id)).length === 0 && !(await store.getVault(user.id));
+    const waits = !approvedByPasskey && !signUp;
 
     const passkey = await store.insertPasskey({
       userId: user.id,
@@ -143,9 +150,9 @@ export function registerPasskeyRoutes(router, { store, sessions, identity, setti
       backedUp: credentialBackedUp,
       prfEnabled: prfEnabled === true,
       deviceName: cleanDeviceName(deviceName),
-      pendingUntil: recoveryOnly ? new Date(nowMs() + RECOVERY_PASSKEY_DELAY_MS).toISOString() : null,
+      pendingUntil: waits ? new Date(nowMs() + RECOVERY_PASSKEY_DELAY_MS).toISOString() : null,
     });
-    void alerts.send(user, "passkey_added", { deviceName: passkey.device_name, pending: recoveryOnly });
+    void alerts.send(user, "passkey_added", { deviceName: passkey.device_name, pending: waits });
 
     // Enrolling the first passkey (via email proof) also signs the user in.
     const auth = sessions.authenticate(req);

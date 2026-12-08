@@ -54,7 +54,9 @@ export function createSessionService({ store, settings }) {
     };
   }
 
-  function signAccess(user, { sid, amr, authTime }) {
+  // lam ("last auth method"): the ceremony behind auth_time. Only a fresh
+  // passkey ceremony may approve a new passkey straight away.
+  function signAccess(user, { sid, amr, authTime, lam = null }) {
     return jwt.sign(
       {
         typ: "access",
@@ -64,6 +66,7 @@ export function createSessionService({ store, settings }) {
         sid,
         amr,
         auth_time: authTime,
+        ...(lam ? { lam } : {}),
         iat: nowSec(),
       },
       keys.accessJwt,
@@ -110,7 +113,7 @@ export function createSessionService({ store, settings }) {
     const familyId = crypto.randomUUID();
     const authTime = nowSec();
     await insertRefresh(res, user, { familyId, amr, authTime, passkeyId, userAgent });
-    setAccessCookie(res, user, { sid: familyId, amr, authTime });
+    setAccessCookie(res, user, { sid: familyId, amr, authTime, lam: amr.at(-1) ?? null });
     return { familyId, authTime };
   }
 
@@ -133,7 +136,7 @@ export function createSessionService({ store, settings }) {
   /** Re-signs the access token with a fresh auth_time after a step-up ceremony. */
   function markFresh(res, user, session, method) {
     const amr = Array.from(new Set([...session.amr, method]));
-    setAccessCookie(res, user, { sid: session.sid, amr, authTime: nowSec() });
+    setAccessCookie(res, user, { sid: session.sid, amr, authTime: nowSec(), lam: method });
   }
 
   const cookieBase = () => ({
@@ -189,6 +192,11 @@ export function createSessionService({ store, settings }) {
 
   function isFresh(session) {
     return nowSec() - session.auth_time <= settings.freshAuthSec;
+  }
+
+  /** Fresh, and the ceremony that made it fresh was a passkey (not the PIN or the recovery code). */
+  function isFreshWithPasskey(session) {
+    return isFresh(session) && session.lam === "passkey";
   }
 
   /**
@@ -287,6 +295,7 @@ export function createSessionService({ store, settings }) {
     requireSession,
     requireFreshAuth,
     isFresh,
+    isFreshWithPasskey,
     isActive,
     endOtherSessions,
     refresh,
