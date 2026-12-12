@@ -35,7 +35,8 @@ export function circuitsVersion(lock: unknown): string {
   return hash.toString(16).padStart(8, "0");
 }
 
-const CIRCUITS_BASE = `/zk/circuits/${circuitsVersion(circuitLock)}/`;
+// The compressed copies (public/_headers); the dev server maps this to the plain files.
+const CIRCUITS_BASE = `/zk/circuits-br/${circuitsVersion(circuitLock)}/`;
 const RPC_URL = (import.meta.env.VITE_STELLAR_RPC_URL as string | undefined) || "https://soroban-testnet.stellar.org";
 
 const deployment = deploymentJson as Spp.ContractConfigInput & { networkPassphrase: string };

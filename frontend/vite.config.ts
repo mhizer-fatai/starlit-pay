@@ -2,24 +2,25 @@ import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Connect, type Plugin } from "vite";
 
 // The same mapping public/_redirects gives Netlify: the circuits' versioned
-// address serves the files in /zk/spp/dist/circuits.
+// address serves the files in /zk/spp/dist/circuits. Locally the compressed
+// address gets the plain files too, since these servers don't send the
+// Content-Encoding header Netlify does.
+const VERSIONED_CIRCUITS = /^\/zk\/circuits(-br)?\/[^/]+\//;
+
+function useVersionedCircuits(server: { middlewares: Connect.Server }) {
+  server.middlewares.use((req, _res, next) => {
+    if (req.url) req.url = req.url.replace(VERSIONED_CIRCUITS, "/zk/spp/dist/circuits/");
+    next();
+  });
+}
+
 const versionedCircuits: Plugin = {
   name: "versioned-circuits",
-  configureServer(server) {
-    server.middlewares.use((req, _res, next) => {
-      if (req.url) req.url = req.url.replace(/^\/zk\/circuits\/[^/]+\//, "/zk/spp/dist/circuits/");
-      next();
-    });
-  },
-  configurePreviewServer(server) {
-    server.middlewares.use((req, _res, next) => {
-      if (req.url) req.url = req.url.replace(/^\/zk\/circuits\/[^/]+\//, "/zk/spp/dist/circuits/");
-      next();
-    });
-  },
+  configureServer: useVersionedCircuits,
+  configurePreviewServer: useVersionedCircuits,
 };
 
 // https://vite.dev/config/

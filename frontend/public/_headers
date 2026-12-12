@@ -3,3 +3,10 @@
 # app checks every file against those fingerprints before using it.
 /zk/circuits/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The same files, brotli-compressed at build time (scripts/compress-circuits.mjs):
+# about 6 MB instead of 19 MB. The browser unpacks them before the app checks them.
+/zk/circuits-br/*
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/octet-stream
+  Content-Encoding: br
