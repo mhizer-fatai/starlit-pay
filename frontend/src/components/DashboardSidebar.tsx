@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
   ArrowDownLeft,
+  Bot,
   ShieldCheck,
   ChevronRight,
   Download,
@@ -25,6 +26,7 @@ import { useTheme } from "@/lib/sidebar";
 import { getUser, signOut } from "@/lib/auth";
 import { Tooltip } from "@/components/Tooltip";
 import { fetchBetaMe } from "@/lib/backend";
+import { AGENT_PAYMENTS_ENABLED } from "@/lib/agents/feature";
 import { onOnboardingChange, readProgress, setCollapsed, type OnboardingProgress } from "@/lib/onboarding";
 
 // Asked once per session; the server still checks admin rights on every admin call.
@@ -37,6 +39,7 @@ const navItems = [
   { label: "Receive", icon: ArrowDownLeft, to: "/receive" },
   { label: "Transactions", icon: Receipt, to: "/transactions" },
   { label: "Payments Links", icon: Link2, to: "/payment-links" },
+  ...(AGENT_PAYMENTS_ENABLED ? [{ label: "AI Agents", icon: Bot, to: "/agents" }] : []),
   { label: "Faucet", icon: Droplets, to: "/faucet" },
   { label: "Profile", icon: User, to: "/profile" },
 ];

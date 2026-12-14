@@ -318,6 +318,18 @@ export const leaseZkChannel = () =>
 export const releaseZkChannel = (leaseId: string) =>
   req<{ released: boolean }>("/api/zk/relayer/release", { method: "POST", body: JSON.stringify({ leaseId }) });
 
+// --- Agent budgets: wallets the relayer sponsors (backend/src/modules/agent_wallets) ---
+/** The relayer builds and signs a sponsored account + USDC trustline; needs a fresh passkey/PIN confirmation. */
+export const prepareAgentWallet = (publicKey: string) =>
+  req<{ xdr: string }>("/api/agent-wallets/open/prepare", { method: "POST", body: JSON.stringify({ publicKey }) });
+export const submitAgentWallet = (xdr: string) =>
+  req<{ address: string; hash: string }>("/api/agent-wallets/open/submit", { method: "POST", body: JSON.stringify({ xdr }) });
+/** Returns the agent's pool deposit wrapped in a fee bump the relayer signed. */
+export const feeBumpAgentSweep = (xdr: string) =>
+  req<{ xdr: string }>("/api/agent-wallets/sweep", { method: "POST", body: JSON.stringify({ xdr }) });
+export const closeAgentWallet = (xdr: string) =>
+  req<{ hash: string }>("/api/agent-wallets/close", { method: "POST", body: JSON.stringify({ xdr }) });
+
 export interface ZkKeys {
   noteKey: string;
   encryptionKey: string;

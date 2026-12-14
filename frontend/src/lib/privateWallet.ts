@@ -17,7 +17,7 @@ import { decodeTransactionPayload, loadUserTransactions, type BalanceNote, type 
 import { createdLeavesOrNone, ledgerTime, leafKey } from "@/lib/zkHistory";
 import { writeCachedBalance } from "@/lib/balanceCache";
 import { formatTiming, startTimer, type PaymentTimer } from "@/lib/paymentTiming";
-import { openPrivateSession, recipientKeys, RecipientKeysError, type PoolAsset, type SessionOptions } from "@/lib/privatePool";
+import { openPrivateSession, recipientKeys, RecipientKeysError, type PoolAsset, type PoolSigner, type SessionOptions } from "@/lib/privatePool";
 
 const DECIMALS = 7; // XLM and USDC on Stellar
 const UNIT = 10n ** BigInt(DECIMALS);
@@ -230,7 +230,32 @@ export async function sendZkPayment(
   throw new Error(result.message || "The payment didn't go through. Nothing was sent.");
 }
 
-export const CHANNELS_BUSY_MESSAGE = "Lots of payments are going through right now. Please try again in a few minutes.";
+/**
+ * Moves `amount` USDC from another account the user controls (an agent
+ * wallet) into their private balance: that account is the pool's sender and
+ * signs the deposit. The pool's fee comes out of `amount`.
+ */
+export async function depositFromAccount(
+  signer: PoolSigner,
+  amount: string,
+  onProgress: (message: string) => void = () => {},
+  options?: SessionOptions
+): Promise<string[]> {
+  const session = await openPrivateSession(ownerSecret(), options);
+  await session.sync();
+  const { pool, free } = await session.poolSignedBy("USDC", signer);
+  try {
+    const value = toBaseUnits(amount) - (await pool.fee());
+    if (value <= 0n) throw new Error("Too little to move into your private balance.");
+    const result = await withProgress(onProgress, () => pool.deposit(value));
+    if (result.status !== "ok") throw new Error(result.message || "Moving the funds into your private balance didn't go through.");
+    return [...result.hashes];
+  } finally {
+    free();
+  }
+}
+
+export const CHANNELS_BUSY_MESSAGE ="Lots of payments are going through right now. Please try again in a few minutes.";
 
 /** Leases a channel for one payment. When every channel is busy, the payment stops here, before anything is sent. */
 async function leaseChannel() {
