@@ -13,6 +13,8 @@ import { createAgentWalletsRouter } from "./routes.js";
 // AGENT_PAYMENTS_ENABLED=true switches the agent budget routes on.
 const enabled = process.env.AGENT_PAYMENTS_ENABLED === "true";
 const maxWallets = Math.max(1, parseInt(process.env.AGENT_WALLETS_MAX || "200", 10) || 200);
+// XLM each agent wallet starts with for the fees of its own private payments (returned on close).
+const startingXlm = /^\d{1,3}(\.\d{1,7})?$/.test(process.env.AGENT_STARTING_XLM || "") ? process.env.AGENT_STARTING_XLM : "2";
 
 // Limits are per signed-in user (the routes run after requireAuth).
 const perUser = (windowMs, max, error) =>
@@ -26,6 +28,7 @@ export const agentWalletsRouter = createAgentWalletsRouter({
     usdc: new StellarSdk.Asset("USDC", USDC_ISSUER),
     usdcPool: ZK_POOLS.USDC,
     maxWallets,
+    startingXlm,
     logger,
   }),
   enabled,

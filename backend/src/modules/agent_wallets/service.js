@@ -48,7 +48,22 @@ function requireExpiry(tx, now) {
 
 const isMissing = (err) => err?.response?.status === 404 || err?.name === "NotFoundError";
 
-export function createAgentWallets({ sponsorKeypair, horizon, networkPassphrase, usdc, usdcPool, maxWallets = 200, logger, now = () => Date.now() }) {
+/**
+ * startingXlm: spendable XLM the agent wallet starts with, for the fees of the
+ * private payments it submits itself (Nethermind's `spp` CLI). Closing the
+ * wallet merges whatever is left back into the relayer.
+ */
+export function createAgentWallets({
+  sponsorKeypair,
+  horizon,
+  networkPassphrase,
+  usdc,
+  usdcPool,
+  maxWallets = 200,
+  startingXlm = "2",
+  logger,
+  now = () => Date.now(),
+}) {
   const sponsor = sponsorKeypair?.publicKey() ?? null;
 
   function requireConfigured() {
@@ -119,7 +134,7 @@ export function createAgentWallets({ sponsorKeypair, horizon, networkPassphrase,
 
       const tx = new StellarSdk.TransactionBuilder(await horizon.loadAccount(sponsor), { fee: "1000", networkPassphrase })
         .addOperation(StellarSdk.Operation.beginSponsoringFutureReserves({ sponsoredId: agentAddress }))
-        .addOperation(StellarSdk.Operation.createAccount({ destination: agentAddress, startingBalance: "0" }))
+        .addOperation(StellarSdk.Operation.createAccount({ destination: agentAddress, startingBalance: startingXlm }))
         .addOperation(StellarSdk.Operation.changeTrust({ asset: usdc, source: agentAddress }))
         .addOperation(StellarSdk.Operation.endSponsoringFutureReserves({ source: agentAddress }))
         .setTimeout(OPEN_VALIDITY_SECONDS)
@@ -157,11 +172,23 @@ export function createAgentWallets({ sponsorKeypair, horizon, networkPassphrase,
       return { xdr: feeBumped(tx).toXDR() };
     },
 
-    /** Closes an empty agent wallet: trustline removed, account merged into the relayer. */
+    /**
+     * Closes an agent wallet: trustline removed, account merged into the
+     * relayer. USDC left below the pool's minimum deposit can't be swept back
+     * privately, so closing may first return it to the issuer (which burns it).
+     */
     async close(xdr) {
       requireConfigured();
       const { tx } = await checkInner(xdr);
-      const [removeTrust, merge, ...rest] = tx.operations;
+      const ops = [...tx.operations];
+      const burnsDust =
+        ops[0]?.type === "payment" &&
+        ops[0].destination === usdc.getIssuer() &&
+        ops[0].asset.getCode() === usdc.getCode() &&
+        ops[0].asset.getIssuer() === usdc.getIssuer() &&
+        (!ops[0].source || ops[0].source === tx.source);
+      if (burnsDust) ops.shift();
+      const [removeTrust, merge, ...rest] = ops;
       const removesUsdc =
         removeTrust?.type === "changeTrust" &&
         removeTrust.line?.getCode?.() === usdc.getCode() &&
@@ -169,7 +196,9 @@ export function createAgentWallets({ sponsorKeypair, horizon, networkPassphrase,
         Number(removeTrust.limit) === 0 &&
         (!removeTrust.source || removeTrust.source === tx.source);
       const mergesIntoRelayer = merge?.type === "accountMerge" && merge.destination === sponsor && (!merge.source || merge.source === tx.source);
-      if (!removesUsdc || !mergesIntoRelayer || rest.length) refuse("closing must only remove the USDC trustline and merge into Starlit");
+      if (!removesUsdc || !mergesIntoRelayer || rest.length) {
+        refuse("closing may only return leftover USDC to its issuer, remove the USDC trustline and merge into Starlit");
+      }
 
       const hash = await submit(feeBumped(tx));
       logger.info("agent wallet closed", { hash });

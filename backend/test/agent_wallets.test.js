@@ -54,8 +54,10 @@ function deposit({ agent, pool = POOL, amount = 5_000_000n, timeout = 300, sign 
   return tx.toXDR();
 }
 
-function closing({ agent, mergeTo, extra = false }) {
-  const builder = new S.TransactionBuilder(new S.Account(agent.publicKey(), "7"), { fee: "1000", networkPassphrase: NP })
+function closing({ agent, mergeTo, extra = false, dustTo = null }) {
+  const builder = new S.TransactionBuilder(new S.Account(agent.publicKey(), "7"), { fee: "1000", networkPassphrase: NP });
+  if (dustTo) builder.addOperation(S.Operation.payment({ destination: dustTo, asset: USDC, amount: "0.05" }));
+  builder
     .addOperation(S.Operation.changeTrust({ asset: USDC, limit: "0" }))
     .addOperation(S.Operation.accountMerge({ destination: mergeTo }));
   if (extra) builder.addOperation(S.Operation.payment({ destination: mergeTo, asset: USDC, amount: "1" }));
@@ -72,7 +74,7 @@ test("opening: the relayer builds a sponsored account + USDC trustline and signs
     tx.operations.map((op) => op.type),
     ["beginSponsoringFutureReserves", "createAccount", "changeTrust", "endSponsoringFutureReserves"]
   );
-  assert.equal(tx.operations[1].startingBalance, "0.0000000");
+  assert.equal(tx.operations[1].startingBalance, "2.0000000");
   assert.equal(tx.operations[2].source, agent.publicKey());
   assert.ok(relayer.verify(tx.hash(), tx.signatures[0].signature()));
 });
@@ -138,10 +140,17 @@ test("close: removes the trustline, merges into the relayer, and the relayer pay
   assert.equal(sent.feeSource, relayer.publicKey());
 });
 
-test("close refuses merging anywhere else or doing anything more", async () => {
+test("close may first return leftover USDC to its issuer", async () => {
+  const { relayer, agent, horizon, wallets } = setup();
+  await wallets.close(closing({ agent, mergeTo: relayer.publicKey(), dustTo: USDC.getIssuer() }));
+  assert.equal(horizon.submitted.length, 1);
+});
+
+test("close refuses merging anywhere else, paying anyone but the issuer, or doing anything more", async () => {
   const { relayer, agent, wallets } = setup();
   await refused(wallets.close(closing({ agent, mergeTo: S.Keypair.random().publicKey() })));
   await refused(wallets.close(closing({ agent, mergeTo: relayer.publicKey(), extra: true })));
+  await refused(wallets.close(closing({ agent, mergeTo: relayer.publicKey(), dustTo: S.Keypair.random().publicKey() })));
 });
 
 test("with the feature flag off, no agent wallet routes exist", () => {
