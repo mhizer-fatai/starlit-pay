@@ -9,6 +9,7 @@ import { createPaymentApproval } from "../../payment_approval.js";
 import { createZkRelayer } from "./service.js";
 import { createZkRelayerRouter } from "./routes.js";
 import { ZK_POOLS } from "../../zk_pools.js";
+import { orAgent } from "../agent_tokens/index.js";
 
 const pools = Object.values(ZK_POOLS);
 
@@ -35,7 +36,8 @@ logger.info(channels ? `Payments use ${channels.size} channel accounts.` : "Paym
 
 export const zkRelayerRouter = createZkRelayerRouter({
   relayer: createZkRelayer({ relayerKeypair: relayerKeypair, channels, networkPassphrase: NETWORK_PASSPHRASE, pools, isAddressBlocked, logger }),
-  requireAuth,
-  requirePaymentApproval: createPaymentApproval({ sessions: authLayer.sessions }),
+  // AI agents with a valid token may use the relayer too (see agent_tokens).
+  requireAuth: orAgent(requireAuth),
+  requirePaymentApproval: orAgent(createPaymentApproval({ sessions: authLayer.sessions })),
   limiter: rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { error: "Too many payments. Try again later." } }),
 });

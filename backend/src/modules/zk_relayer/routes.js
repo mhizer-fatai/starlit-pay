@@ -12,7 +12,10 @@ const releaseRequest = z.object({ leaseId });
 
 export function createZkRelayerRouter({ relayer, requireAuth, requirePaymentApproval, limiter }) {
   const router = Router();
-  const holder = (req) => req.user?.id ?? req.session?.id;
+  // An agent holds its own lane, apart from its owner's own payments in the app.
+  const holder = (req) => (req.agent ? `agent:${req.agent.tokenId}` : (req.user?.id ?? req.session?.id));
+  // Agents' payments aren't logged with who made them.
+  const logAs = (req) => (req.agent ? "an agent" : holder(req));
 
   // The SDK needs the relayer's address before it builds a transaction.
   router.get("/api/zk/relayer", requireAuth, (req, res) => {
@@ -36,7 +39,7 @@ export function createZkRelayerRouter({ relayer, requireAuth, requirePaymentAppr
     requirePaymentApproval,
     validateBody(signRequest),
     asyncHandler(async (req, res) => {
-      res.json({ signedTxXdr: await relayer.sign(req.body.xdr, holder(req), req.body.leaseId ?? null) });
+      res.json({ signedTxXdr: await relayer.sign(req.body.xdr, holder(req), req.body.leaseId ?? null, { logAs: logAs(req) }) });
     })
   );
 

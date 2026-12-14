@@ -66,12 +66,12 @@ export function createZkRelayer({ relayerKeypair, channels = null, networkPassph
       if (hasChannels && leaseId) await channels.release(leaseId, userId);
     },
 
-    async sign(xdr, userId, leaseId = null) {
+    async sign(xdr, userId, leaseId = null, { logAs = userId } = {}) {
       if (!relayer) throw new HttpError(503, "Private payments are not configured.");
       if (!leaseId) {
         const { tx, pool, extAmount } = await check(xdr, relayer);
         tx.sign(relayerKeypair);
-        logger.info("relayer signed a pool transaction", { userId, pool, kind: extAmount < 0n ? "withdraw" : "transfer" });
+        logger.info("relayer signed a pool transaction", { userId: logAs, pool, kind: extAmount < 0n ? "withdraw" : "transfer" });
         return tx.toXDR();
       }
 
@@ -81,7 +81,7 @@ export function createZkRelayer({ relayerKeypair, channels = null, networkPassph
       tx.sign(keypair);
       channels.signed(leaseId, { hash: tx.hash().toString("hex"), maxTime: expiresAt });
       logger.info("relayer signed a pool transaction on a channel", {
-        userId,
+        userId: logAs,
         pool,
         channel: keypair.publicKey(),
         kind: extAmount < 0n ? "withdraw" : "transfer",
