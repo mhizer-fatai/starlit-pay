@@ -18,7 +18,6 @@ import { transactionsRouter } from "./src/modules/transactions/index.js";
 import { smartWalletRouter } from "./src/modules/smart_wallet/index.js";
 import { channels, topUpChannels, zkRelayerRouter } from "./src/modules/zk_relayer/index.js";
 import { zkKeysRouter } from "./src/modules/zk_keys/index.js";
-import { agentWalletsRouter } from "./src/modules/agent_wallets/index.js";
 import { startZkHistory, zkHistoryRouter } from "./src/modules/zk_history/index.js";
 import { zkGatewayRouter } from "./src/modules/zk_gateway/index.js";
 import { gatewayRouter, startGateway } from "./src/modules/gateway/index.js";
@@ -42,7 +41,6 @@ for (const router of [
   transactionsRouter,
   smartWalletRouter,
   zkRelayerRouter,
-  agentWalletsRouter,
   zkKeysRouter,
   zkHistoryRouter,
   zkGatewayRouter,

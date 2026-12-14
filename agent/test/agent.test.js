@@ -8,7 +8,6 @@ import { Keypair } from "@stellar/stellar-sdk";
 import { ConfigError, fromStroops, loadConfig, NETWORKS, toStroops } from "../src/config.js";
 import { createLedger } from "../src/ledger.js";
 import { createLimits, LimitError } from "../src/limits.js";
-import { createPayer } from "../src/payer.js";
 
 const secret = Keypair.random().secret();
 const USDC = NETWORKS["stellar:testnet"].usdcContract;
@@ -71,49 +70,4 @@ test("the ledger keeps payments and totals the last 24 hours", async () => {
   now += 2 * 60 * 60 * 1000; // the first payment is now over 24 hours old
   assert.equal(await ledger.spentToday(), 50_000n);
   assert.equal((await ledger.all()).length, 2);
-});
-
-test("the payer refuses an over-limit 402 before signing anything", async () => {
-  const config = loadConfig(baseEnv);
-  let calls = 0;
-  const paymentRequired = {
-    x402Version: 2,
-    resource: { url: "https://api.example.com/data" },
-    accepts: [{ scheme: "exact", network: "stellar:testnet", asset: USDC, amount: "9000000", payTo: Keypair.random().publicKey(), maxTimeoutSeconds: 60, extra: { areFeesSponsored: true } }],
-  };
-  const fakeFetch = async () => {
-    calls++;
-    return new Response(JSON.stringify({}), {
-      status: 402,
-      headers: { "content-type": "application/json", "payment-required": Buffer.from(JSON.stringify(paymentRequired)).toString("base64") },
-    });
-  };
-  let recorded = false;
-  const ledger = { ...fakeLedger(), record: async () => (recorded = true) };
-  const payer = createPayer(config, createLimits(config, ledger), ledger, { fetchImpl: fakeFetch });
-  await assert.rejects(payer.fetchPaid("https://api.example.com/data"), LimitError);
-  assert.equal(calls, 1, "no paid retry was sent");
-  assert.equal(recorded, false);
-});
-
-test("our own limits refuse what the library's cap would allow (daily limit)", async () => {
-  const config = loadConfig(baseEnv);
-  const paymentRequired = {
-    x402Version: 2,
-    resource: { url: "https://api.example.com/data" },
-    accepts: [{ scheme: "exact", network: "stellar:testnet", asset: USDC, amount: "100000", payTo: Keypair.random().publicKey(), maxTimeoutSeconds: 60, extra: { areFeesSponsored: true } }],
-  };
-  const fakeFetch = async () =>
-    new Response("{}", { status: 402, headers: { "payment-required": Buffer.from(JSON.stringify(paymentRequired)).toString("base64") } });
-  const ledger = fakeLedger(950_000n);
-  const payer = createPayer(config, createLimits(config, ledger), ledger, { fetchImpl: fakeFetch });
-  await assert.rejects(payer.fetchPaid("https://api.example.com/data"), /daily limit/);
-});
-
-test("the payer refuses a site outside the allowed list without contacting it", async () => {
-  const config = loadConfig({ ...baseEnv, ALLOWED_HOSTS: "stellar.org" });
-  let calls = 0;
-  const payer = createPayer(config, createLimits(config, fakeLedger()), fakeLedger(), { fetchImpl: async () => (calls++, new Response("")) });
-  await assert.rejects(payer.fetchPaid("https://elsewhere.com/"), LimitError);
-  assert.equal(calls, 0);
 });

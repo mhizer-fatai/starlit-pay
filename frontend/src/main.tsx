@@ -51,8 +51,6 @@ import TransactionsPage from "./pages/Transactions";
 import PayRequestPage from "./pages/PayRequest";
 import BetaStatusPage from "./pages/BetaStatus";
 import AdminBetaPage from "./pages/AdminBeta";
-import AgentsPage from "./pages/Agents";
-import { AGENT_PAYMENTS_ENABLED } from "./lib/agents/feature";
 import { getUser, isUnlocked } from "./lib/auth";
 import "./styles.css";
 
@@ -117,7 +115,6 @@ createRoot(document.getElementById("root")!).render(
           <Route path="/receive" element={<RequireUnlock><ReceivePage /></RequireUnlock>} />
           <Route path="/payment-links" element={<RequireUnlock><PaymentLinksPage /></RequireUnlock>} />
           <Route path="/faucet" element={<RequireUnlock><FaucetPage /></RequireUnlock>} />
-          {AGENT_PAYMENTS_ENABLED && <Route path="/agents" element={<RequireUnlock><AgentsPage /></RequireUnlock>} />}
           <Route path="/pay/:commitment" element={<PayRequestPage />} />
           <Route path="/beta/:token" element={<BetaStatusPage />} />
           <Route path="/admin/beta" element={<RequireUnlock><AdminBetaPage /></RequireUnlock>} />
