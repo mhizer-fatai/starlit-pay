@@ -18,6 +18,7 @@ graph LR
     C --> D[Phase 1.4: Frontend UI & Polish]
     D --> E[Phase 1.5: Nethermind SPP & ZK Proofs]
     E --> F[Phase 1.6: Private Asset Swaps & Mainnet Launch]
+    E --> G[Phase 1.7: Private Agent Payments]
 ```
 
 ### Milestone 1.1: Core Protocol & Contracts (Completed)
@@ -63,6 +64,14 @@ graph LR
 - [ ] Real-time price calculation and slippage tolerance controls.
 - [ ] Direct liquidity execution via Stellar DEX / Soroban AMM pools while preserving note privacy.
 - [ ] Smart contract security audit and stress testing on Stellar Mainnet.
+
+### Milestone 1.7: Private Agent Payments (In Progress)
+AI agents can pay for services with x402 from a private budget, so nobody watching the chain can tie what the agent buys back to its owner.
+- [ ] Agent budgets: a fresh agent wallet per budget, funded from the owner's private balance, with its account reserves sponsored by the relayer (the agent holds no XLM).
+- [ ] Owner controls: per-payment and daily limits, allowed sites and recipients, expiry. No limits set means no spending.
+- [ ] Starlit agent MCP server and CLI: pay x402 services, check limits and balance, spending report. The key never enters the model's context.
+- [ ] Close a budget: leftover funds go back into the owner's private balance and the reserve returns to the relayer.
+- [ ] Next: a `starlit-pool` x402 scheme where the pool pays the seller directly, so even the agent's wallet never appears on-chain.
 
 ---
 
