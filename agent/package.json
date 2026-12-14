@@ -1,0 +1,25 @@
+{
+  "name": "starlit-agent",
+  "version": "0.1.0",
+  "description": "Private payments for AI agents with Starlit Pay: an MCP server and CLI that pay x402 services from a private agent budget, within the owner's limits.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "starlit-agent": "./bin/starlit-agent.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "mcp": "node bin/starlit-agent.mjs mcp"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@x402/core": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "@x402/stellar": "^2.34.0",
+    "zod": "^4.6.7"
+  }
+}
