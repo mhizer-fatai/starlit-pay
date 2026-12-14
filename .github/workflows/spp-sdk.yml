@@ -8,6 +8,10 @@ on:
   push:
     branches: [spp-sdk-build]
   workflow_dispatch:
+    inputs:
+      threads:
+        description: "1 builds the multi-threaded prover (for cross-origin isolated pages, e.g. the Starlit agent's local page)"
+        default: "0"
 
 permissions:
   contents: read
@@ -83,9 +87,11 @@ jobs:
       - name: Build sdk/web
         working-directory: spp
         # The threaded prover runs only on cross-origin isolated pages (COOP/COEP
-        # headers), which starlitpay.xyz does not send yet: build the serial one.
+        # headers), which starlitpay.xyz does not send yet: the website uses the
+        # serial build. The Starlit agent's own local page is isolated, so it
+        # can use a threaded build (workflow input threads=1).
         env:
-          SPP_WEB_THREADS: "0"
+          SPP_WEB_THREADS: ${{ inputs.threads || '0' }}
         run: |
           npm ci --prefix sdk/web
           npm run build --prefix sdk/web
@@ -114,6 +120,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: spp-web-sdk
+          name: spp-web-sdk${{ inputs.threads == '1' && '-threads' || '' }}
           path: ${{ runner.temp }}/spp-web-sdk
           retention-days: 30
